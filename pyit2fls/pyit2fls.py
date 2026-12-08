@@ -2877,13 +2877,13 @@ def EKM_algorithm(intervals, params=[]):
                 if (intervals[i, 0] <= y_l_prime <= intervals[i+1, 0]) or \
                     isclose(intervals[i, 0], y_l_prime, abs_tol=1.0e-6) or \
                     isclose(y_l_prime, intervals[i+1, 0], abs_tol=1.0e-6):
-                    k_l_prime = i
+                    k_l_prime = i + 1
                     break
             if k_l_prime == k_l:
                 y_l = y_l_prime
                 break
             s_l = sign(k_l_prime - k_l)
-            imin = min(k_l, k_l_prime) + 1
+            imin = min(k_l, k_l_prime)
             imax = max(k_l, k_l_prime)
 
             a_l_prime = a_l + s_l * npsum(intervals[imin:imax, 0] * \
@@ -2911,7 +2911,7 @@ def EKM_algorithm(intervals, params=[]):
                 if (intervals[i, 1] <= y_r_prime <= intervals[i+1, 1]) or \
                     isclose(intervals[i, 1], y_r_prime, abs_tol=1.0e-6) or \
                     isclose(y_r_prime, intervals[i+1, 1], abs_tol=1.0e-6):
-                    k_r_prime = i
+                    k_r_prime = i + 1
                     break
             if k_r_prime == k_r:
                 y_r = y_r_prime
@@ -2919,7 +2919,7 @@ def EKM_algorithm(intervals, params=[]):
 
             s_r = sign(k_r_prime - k_r)
 
-            imin = min(k_r, k_r_prime) + 1
+            imin = min(k_r, k_r_prime)
             imax = max(k_r, k_r_prime)
             a_r_prime = npsum(intervals[imin:imax, 1] * (intervals[imin:imax, 3] -
                               intervals[imin:imax, 2]))
