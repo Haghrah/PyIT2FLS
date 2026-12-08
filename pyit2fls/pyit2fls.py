@@ -1,6 +1,7 @@
 from numpy import (exp, ones_like, zeros_like, arange, multiply,
      subtract, add, minimum, maximum, sign, c_, argmax,
-     array, where, hstack, logical_not, sqrt, clip, interp, errstate, )
+     array, where, hstack, logical_not, sqrt, clip, interp, errstate,
+     asarray, concatenate, dot, finfo, isfinite, longdouble, ndim)
 
 from numpy import sum as npsum
 from numpy import abs as npabs
@@ -16,9 +17,13 @@ from math import isclose
 
 try:
     import typereduction
-    isThereTypereduction = True
-except:
+except (ImportError, OSError):
     isThereTypereduction = False
+else:
+    isThereTypereduction = all(
+        hasattr(typereduction, name)
+        for name in ("KM_algorithm", "EKM_algorithm", "EIASC_algorithm", "WM_algorithm")
+    )
 
 
 def zero_mf(x, params=[]):
@@ -2737,571 +2742,295 @@ def trim(intervals):
         return intervals[min(min1, min2):max(max1, max2), :]
 
 
-def KM_algorithm(intervals, params=[]):  # intervals = [[a1, b1, c1, d1], [a2, b2, c2, d2], ...]
-    """
-    KM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : Tuple (l, r)
-    """
-    # left calculations
-    intervals = trim(intervals)
-    
-    if intervals is False:
+def _type_reduction_rows(intervals):
+    # Use extended precision for products and sums, including tiny firing
+    # strengths whose products can underflow in double precision.
+    rows = asarray(intervals, dtype=longdouble)
+    if rows.shape == (0,):
+        return rows.reshape(0, 4)
+    if rows.ndim != 2 or rows.shape[1] != 4:
+        raise ValueError("intervals must have shape (n, 4)")
+    return rows
+
+
+def _active_type_reduction_rows(intervals):
+    rows = _type_reduction_rows(intervals)
+    return rows[rows[:, 3] > 0]
+
+
+def _switch_count(values, estimate):
+    # Either adjacent split is valid at an exact tie. Keep an upper-weight
+    # row in the prefix and a row in the suffix, even at the outer endpoints.
+    return min(len(values) - 1, max(1, values.searchsorted(estimate, side="right")))
+
+
+_WEIGHTED_SUM_CANCELLATION = finfo(longdouble).eps / finfo(float).eps
+
+
+def _weighted_sum(values, weights):
+    terms = values * weights
+    total = terms.sum()
+    if abs(total) >= _WEIGHTED_SUM_CANCELLATION * npabs(terms).max(initial=0):
+        return total
+    # Keep terms that would otherwise disappear when large opposite-signed
+    # products cancel. Use the vectorized sum for well-conditioned inputs.
+    total = correction = longdouble(0)
+    for term in terms:
+        updated = total + term
+        if abs(total) >= abs(term):
+            correction += (total - updated) + term
+        else:
+            correction += (term - updated) + total
+        total = updated
+    return total + correction
+
+
+def _split_totals(values, lower, upper, count):
+    weights = concatenate((upper[:count], lower[count:]))
+    return _weighted_sum(values, weights), weights.sum()
+
+
+def _minimum_residual(values, lower, upper, index):
+    weights = concatenate((upper[:index], lower[index:]))
+    return _weighted_sum(values - values[index], weights)
+
+
+def _checked_switch(values, lower, upper, count):
+    # A heavily weighted value can round the mean to the switch point.
+    # Centering the sums at the adjacent values tests the switch without
+    # that weight hiding the contributions from other rows.
+    if count > 1 and _minimum_residual(values, lower, upper, count - 1) < 0:
+        start, stop = 1, count - 1
+    elif count < len(values) - 1 and _minimum_residual(values, lower, upper, count) > 0:
+        start, stop = count + 1, len(values) - 1
+    else:
+        return count
+    while start < stop:
+        middle = (start + stop) // 2
+        if _minimum_residual(values, lower, upper, middle) >= 0:
+            start = middle + 1
+        else:
+            stop = middle
+    return start
+
+
+def _km_minimum(values, lower, upper, _right):
+    midpoint_weights = lower + upper
+    estimate = _weighted_sum(values, midpoint_weights) / midpoint_weights.sum()
+    count = _switch_count(values, estimate)
+    for _ in range(len(values)):
+        numerator, denominator = _split_totals(values, lower, upper, count)
+        estimate = numerator / denominator
+        updated_count = _switch_count(values, estimate)
+        if updated_count == count:
+            checked_count = _checked_switch(values, lower, upper, count)
+            if checked_count != count:
+                numerator, denominator = _split_totals(values, lower, upper, checked_count)
+            return numerator / denominator
+        count = updated_count
+    return _eiasc_minimum(values, lower, upper)
+
+
+def _ekm_minimum(values, lower, upper, right):
+    size = len(values)
+    count = size - round(size / 1.7) if right else round(size / 2.4)
+    count = min(size - 1, max(1, count))
+    numerator, denominator = _split_totals(values, lower, upper, count)
+    for _ in range(size):
+        estimate = numerator / denominator
+        updated_count = _switch_count(values, estimate)
+        if updated_count == count:
+            checked_count = _checked_switch(values, lower, upper, count)
+            numerator, denominator = _split_totals(values, lower, upper, checked_count)
+            return numerator / denominator
+
+        start = min(count, updated_count)
+        stop = max(count, updated_count)
+        change = upper[start:stop] - lower[start:stop]
+        direction = 1 if updated_count > count else -1
+        updated_numerator = numerator + direction * _weighted_sum(values[start:stop], change)
+        updated_denominator = denominator + direction * change.sum()
+        # Recompute after a large cancellation, especially when the rows
+        # that remain active have much smaller weights than the removed rows.
+        if (updated_denominator < denominator / 2
+                or abs(updated_numerator) < abs(numerator) / 2):
+            numerator, denominator = _split_totals(values, lower, upper, updated_count)
+        else:
+            numerator, denominator = updated_numerator, updated_denominator
+        count = updated_count
+    return _eiasc_minimum(values, lower, upper)
+
+
+def _eiasc_minimum(values, lower, upper, _right=False):
+    numerator = _weighted_sum(values, lower)
+    denominator = lower.sum()
+    for i, change in enumerate(upper - lower):
+        numerator += values[i] * change
+        denominator += change
+        count = i + 1
+        if count == len(values) - 1 or numerator / denominator <= values[count]:
+            break
+    checked_count = _checked_switch(values, lower, upper, count)
+    numerator, denominator = _split_totals(values, lower, upper, checked_count)
+    return numerator / denominator
+
+
+def _type_reduction_endpoints(rows, minimum, trapezoidal=False):
+    if not trapezoidal:
+        rows = rows[rows[:, 3] > 0]
+    if not rows[:, 3].any():
         return 0., 0.
-    
-    w = (intervals[:, 2] + intervals[:, 3]) / 2.
-    w_l = w[:]
 
-    N = len(intervals)
-    intervals = intervals[intervals[:,0].argsort()]
-    y_l_prime_num = npsum(intervals[:, 0] * w_l)
-    y_prime_den = npsum(w_l)
-    with errstate(invalid="ignore", divide="ignore"):
-        y_l_prime = y_l_prime_num / y_prime_den
+    endpoints = []
+    for column, direction in ((0, 1), (1, -1)):
+        # Maximizing the right endpoint is equivalent to minimizing its negative.
+        values = direction * rows[:, column]
+        order = values.argsort(kind="stable")
+        values = values[order]
+        lower = rows[order, 2]
+        upper = rows[order, 3]
+        if trapezoidal:
+            # Apply the quadrature weights on the full grid before dropping
+            # zero-weight rows, so interior grid points keep their full weight.
+            lower[[0, -1]] *= 0.5
+            upper[[0, -1]] *= 0.5
+            active = upper > 0
+            values, lower, upper = values[active], lower[active], upper[active]
+        endpoint = values[0] if len(values) == 1 else minimum(values, lower, upper, column == 1)
+        endpoints.append(float(direction * endpoint))
+    return tuple(endpoints)
 
-        # The KM algorithm is proven to converge (y_l settling on a fixed
-        # switch point k_l) within at most N iterations for well-posed
-        # inputs. That proof assumes finite, real-valued arithmetic; a
-        # degenerate rule firing pattern (e.g. every antecedent's LMF and
-        # UMF both zero for the given input) can make y_prime_den zero,
-        # so y_l_prime is a genuine NaN (0/0). Comparisons against NaN are
-        # always False (IEEE 754), so both the inner switch-point search
-        # and the isclose(...) convergence check below would otherwise
-        # never fire, spinning forever with unchanging state. The
-        # iteration cap turns that into a graceful NaN result instead.
-        for _ in range(N + 1):
-            k_l = 0
-            for i in range(0, N-1):
-                if (intervals[i, 0] <= y_l_prime <= intervals[i+1, 0]) or \
-                    isclose(intervals[i, 0], y_l_prime) or \
-                    isclose(y_l_prime, intervals[i+1, 0]):
-                    k_l = i
-                    break
 
-            ii = arange(N)
-            w_l = (ii <= k_l) * intervals[:, 3] + (ii > k_l) * intervals[:, 2]
-            y_l_num = npsum(intervals[:, 0] * w_l)
-            y_l_den = npsum(w_l)
-            y_l = y_l_num / y_l_den
-            if isclose(y_l, y_l_prime, abs_tol=1.0e-6):
-                break
-            else:
-                y_l_prime = y_l
-        # right calculations
-        w_r = w[:]
+def KM_algorithm(intervals, params=[]):
+    """Return the Karnik–Mendel type-reduction endpoints.
 
-        intervals = intervals[intervals[:, 1].argsort()]
-        y_r_prime_num = npsum(intervals[:, 1] * w_r)
-        y_r_prime = y_r_prime_num / y_prime_den
-        for _ in range(N + 1):
-            k_r = 0
-            for i in range(0, N-1):
-                if (intervals[i, 1] <= y_r_prime <= intervals[i+1, 1]) or \
-                    isclose(intervals[i, 1], y_r_prime) or \
-                    isclose(y_r_prime, intervals[i+1, 1]):
-                    k_r = i
-                    break
-
-            ii = arange(N)
-            w_r = (ii <= k_r) * intervals[:, 2] + (ii > k_r) * intervals[:, 3]
-            y_r_num = npsum(intervals[:, 1] * w_r)
-            y_r_den = npsum(w_r)
-            y_r = y_r_num / y_r_den
-            if isclose(y_r, y_r_prime, abs_tol=1.0e-6):
-                break
-            else:
-                y_r_prime = y_r
-    return y_l, y_r
+    intervals is an (n, 4) array of left value, right value, lower weight,
+    and upper weight. A set with no positive upper weights returns (0, 0).
+    """
+    return _type_reduction_endpoints(_type_reduction_rows(intervals), _km_minimum)
 
 
 def EKM_algorithm(intervals, params=[]):
+    """Return the enhanced Karnik–Mendel type-reduction endpoints.
+
+    intervals uses the same columns as KM_algorithm.
     """
-    EKM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : Tuple (l, r)
-    """
-    
-    # Left calculations
-    
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0, 0
-    
-    N = len(intervals)
-    
-    k_l = round(N / 2.4)
-
-    intervals = intervals[intervals[:, 0].argsort()]
-    a_l = npsum(intervals[:k_l, 0] * intervals[:k_l, 3]) + \
-          npsum(intervals[k_l:, 0] * intervals[k_l:, 2])
-    b_l = npsum(intervals[:k_l, 3]) + npsum(intervals[k_l:, 2])
-    # A degenerate rule firing pattern can make b_l/b_r zero, so these
-    # divisions are a genuine 0/0. The k_l_prime == k_l convergence check
-    # below compares integer switch-point indices, not the NaN-valued y
-    # itself, so (unlike KM_algorithm) this loop still terminates safely;
-    # only the resulting warning needs silencing.
-    with errstate(invalid="ignore", divide="ignore"):
-        y_l_prime = a_l / b_l
-        while True:
-            k_l_prime = 0
-            for i in range(0, N-1):
-                if (intervals[i, 0] <= y_l_prime <= intervals[i+1, 0]) or \
-                    isclose(intervals[i, 0], y_l_prime, abs_tol=1.0e-6) or \
-                    isclose(y_l_prime, intervals[i+1, 0], abs_tol=1.0e-6):
-                    k_l_prime = i + 1
-                    break
-            if k_l_prime == k_l:
-                y_l = y_l_prime
-                break
-            s_l = sign(k_l_prime - k_l)
-            imin = min(k_l, k_l_prime)
-            imax = max(k_l, k_l_prime)
-
-            a_l_prime = a_l + s_l * npsum(intervals[imin:imax, 0] * \
-                        (intervals[imin:imax, 3] - intervals[imin:imax, 2]))
-            b_l_prime = b_l + s_l * \
-                        npsum(intervals[imin:imax, 3] - intervals[imin:imax, 2])
-            y_l_second = a_l_prime / b_l_prime
-
-            k_l = k_l_prime
-            y_l_prime = y_l_second
-            a_l = a_l_prime
-            b_l = b_l_prime
-        # Right calculations
-        intervals = intervals[intervals[:, 1].argsort()]
-        k_r = round(N / 1.7)
-        a_r = npsum(intervals[:k_r, 1] * intervals[:k_r, 2]) + \
-              npsum(intervals[k_r:, 1] * intervals[k_r:, 3])
-        b_r = npsum(intervals[:k_r, 2]) + npsum(intervals[k_r:, 3])
-
-        y_r_prime = a_r / b_r
-
-        while True:
-            k_r_prime = 0
-            for i in range(0, N-1):
-                if (intervals[i, 1] <= y_r_prime <= intervals[i+1, 1]) or \
-                    isclose(intervals[i, 1], y_r_prime, abs_tol=1.0e-6) or \
-                    isclose(y_r_prime, intervals[i+1, 1], abs_tol=1.0e-6):
-                    k_r_prime = i + 1
-                    break
-            if k_r_prime == k_r:
-                y_r = y_r_prime
-                break
-
-            s_r = sign(k_r_prime - k_r)
-
-            imin = min(k_r, k_r_prime)
-            imax = max(k_r, k_r_prime)
-            a_r_prime = npsum(intervals[imin:imax, 1] * (intervals[imin:imax, 3] -
-                              intervals[imin:imax, 2]))
-            b_r_prime = npsum(intervals[imin:imax, 3] - intervals[imin:imax, 2])
-
-            a_r_prime = a_r - s_r * a_r_prime
-            b_r_prime = b_r - s_r * b_r_prime
-            y_r_second = a_r_prime / b_r_prime
-            k_r = k_r_prime
-            y_r_prime = y_r_second
-            a_r = a_r_prime
-            b_r = b_r_prime
-    return y_l, y_r
+    return _type_reduction_endpoints(_type_reduction_rows(intervals), _ekm_minimum)
 
 
 def WEKM_algorithm(intervals, params=[]):
+    """Return the weighted EKM type-reduction endpoints.
+
+    params contains one finite, nonnegative coefficient per input row.
+    The coefficient multiplies both weight bounds for that row. An empty
+    params sequence gives every row unit weight.
     """
-    WEKM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : Tuple (l, r)
-    """
-    
-    # Left calculations
-    intervals = intervals[intervals[:,0].argsort()]
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0, 0
-    
-    N = len(intervals)
-    
-    k_l = round(N / 2.4)
-    a_l = 0
-    b_l = 0
-    for i in range(k_l):
-        a_l += params[i] * intervals[i, 0] * intervals[i, 3]
-        b_l += params[i] * intervals[i, 3]
-    for i in range(k_l, N):
-        a_l += params[i] * intervals[i, 0] * intervals[i, 2]
-        b_l += params[i] * intervals[i, 2]
-    y_l_prime = a_l / b_l
-    while True:
-        k_l_prime = 0
-        for i in range(1, N):
-            if (intervals[i - 1, 0] <= y_l_prime <= intervals[i, 0]) or \
-                isclose(intervals[i - 1, 0], y_l_prime) or \
-                isclose(y_l_prime, intervals[i, 0]):
-                k_l_prime = i - 1
-                break
-        if k_l_prime == k_l:
-            y_l = y_l_prime
-            break
-        s_l = sign(k_l_prime - k_l)
-        a_l_prime = 0
-        b_l_prime = 0
-        for i in range(min(k_l, k_l_prime) + 1, max(k_l, k_l_prime)):
-            a_l_prime += params[i] * intervals[i, 0] * (intervals[i, 3] - intervals[i, 2])
-            b_l_prime += params[i] * (intervals[i, 3] - intervals[i, 2])
-        a_l_prime = a_l + s_l * a_l_prime
-        b_l_prime = b_l + s_l * b_l_prime
-        y_l_second = a_l_prime / b_l_prime
-        k_l = k_l_prime
-        y_l_prime = y_l_second
-        a_l = a_l_prime
-        b_l = b_l_prime
-    # Right calculations
-    intervals = intervals[intervals[:,1].argsort()]
-    k_r = round(N / 1.7)
-    a_r = 0
-    b_r = 0
-    for i in range(k_r):
-        a_r += params[i] * intervals[i, 1] * intervals[i, 2]
-        b_r += params[i] * intervals[i, 2]
-    for i in range(k_r, N):
-        a_r += params[i] * intervals[i, 1] * intervals[i, 3]
-        b_r += params[i] * intervals[i, 3]
-    y_r_prime = a_r / b_r
-    while True:
-        k_r_prime = 0
-        for i in range(1, N):
-            if (intervals[i - 1, 1] <= y_r_prime <= intervals[i, 1]) or \
-                isclose(intervals[i - 1, 1], y_r_prime) or \
-                isclose(y_r_prime, intervals[i, 1]):
-                k_r_prime = i - 1
-                break
-        if k_r_prime == k_r:
-            y_r = y_r_prime
-            break
-        s_r = sign(k_r_prime - k_r)
-        a_r_prime = 0
-        b_r_prime = 0
-        for i in range(min(k_r, k_r_prime) + 1, max(k_r, k_r_prime)):
-            a_r_prime += params[i] * intervals[i, 1] * (intervals[i, 3] - intervals[i, 2])
-            b_r_prime += params[i] * (intervals[i, 3] - intervals[i, 2])
-        a_r_prime = a_r - s_r * a_r_prime
-        b_r_prime = b_r - s_r * b_r_prime
-        y_r_second = a_r_prime / b_r_prime
-        k_r = k_r_prime
-        y_r_prime = y_r_second
-        a_r = a_r_prime
-        b_r = b_r_prime
-    return y_l, y_r
+    rows = _type_reduction_rows(intervals)
+    coefficients = asarray(params, dtype=longdouble)
+    if coefficients.shape != (0,):
+        if (coefficients.shape != (len(rows),)
+                or not isfinite(coefficients).all() or (coefficients < 0).any()):
+            raise ValueError("WEKM requires one finite nonnegative coefficient per row")
+        rows = rows.copy()
+        rows[:, 2:4] *= coefficients[:, None]
+    return _type_reduction_endpoints(rows, _ekm_minimum)
 
 
-def TWEKM_algorithm(intervals, params):
+def TWEKM_algorithm(intervals, params=[]):
+    """Return the trapezoidal weighted EKM type-reduction endpoints.
+
+    The first and last grid points in each endpoint's sort order receive
+    half weight. The remaining grid points receive unit weight.
     """
-    TWEKM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : Tuple (l, r)
-    """
-    params = []
-    N = len(intervals)
-    for i in range(N):
-        if i == 0 or i == N-1:
-            params.append(0.5)
-        else:
-            params.append(1)
-    return WEKM_algorithm(intervals, params)
+    return _type_reduction_endpoints(
+        _type_reduction_rows(intervals), _ekm_minimum, trapezoidal=True
+    )
 
 
 def EIASC_algorithm(intervals, params=[]):
+    """Return the type-reduction endpoints using the enhanced IASC algorithm.
+
+    intervals uses the same columns as KM_algorithm.
     """
-    EIASC algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : Tuple (l, r)
-    """
-    
-    # Left calculations
-    
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0, 0
-    
-    N = len(intervals)
-    
-    intervals = intervals[intervals[:, 0].argsort()]
-    a_l = npsum(intervals[:, 0] * intervals[:, 2])
-    b_l = npsum(intervals[:, 2])
-    L = 0
-    # A degenerate rule firing pattern (e.g. every antecedent's LMF is zero
-    # for the given input) can make b_l zero, so a_l / b_l is a genuine
-    # 0/0 -- mathematically indeterminate, not a bug, and already handled
-    # gracefully below (see the L >= N guard). Silence NumPy's warning for
-    # just that expected case rather than let it spam long GA/PSO runs.
-    with errstate(invalid="ignore", divide="ignore"):
-        while True:
-            d = intervals[L, 3] - intervals[L, 2]
-            a_l += intervals[L, 0] * d
-            b_l += d
-            y_l = a_l / b_l
-            L += 1
-            # L can reach N before the usual convergence check below is
-            # ever satisfied -- e.g. when only one row survives trim(), or
-            # when b_l is (or becomes) zero, making y_l NaN and every
-            # subsequent comparison False. Stop at the last row instead of
-            # indexing past the end of the array.
-            if L >= N or (y_l <= intervals[L, 0]) or isclose(y_l, intervals[L, 0]):
-                break
-    # Right calculations
-    intervals = intervals[intervals[:, 1].argsort()]
-    a_r = npsum(intervals[:, 1] * intervals[:, 2])
-    b_r = npsum(intervals[:, 2])
-    R = N - 1
-    with errstate(invalid="ignore", divide="ignore"):
-        while True:
-            d = intervals[R, 3] - intervals[R, 2]
-            a_r += intervals[R, 1] * d
-            b_r += d
-            y_r = a_r / b_r
-            R -= 1
-            # Same guard as above, mirrored for the descending index:
-            # without it, R going negative would silently wrap around to
-            # the end of the array (NumPy negative indexing) instead of
-            # raising, which is even worse than a crash -- it returns a
-            # value from the wrong row.
-            if R < 0 or (y_r >= intervals[R, 1]) or isclose(y_r, intervals[R, 1]):
-                break
-    return y_l, y_r
+    return _type_reduction_endpoints(_type_reduction_rows(intervals), _eiasc_minimum)
+
+
+def _wm_minimum(values, lower, upper, lower_sum, upper_sum):
+    first = values.min()
+    if lower_sum == 0:
+        # With no lower weights the left endpoint is the first active value.
+        return first
+    last = values.max()
+    inner_bound = min(_weighted_sum(values, lower) / lower_sum,
+                      _weighted_sum(values, upper) / upper_sum)
+    left_distance = dot(values - first, lower) / lower_sum
+    right_distance = dot(last - values, upper) / upper_sum
+    ratio = lower_sum / upper_sum
+    denominator = ratio * left_distance + right_distance
+    if denominator == 0:
+        return inner_bound
+    correction = (1 - ratio) * left_distance * (right_distance / denominator)
+    return inner_bound - correction / 2
 
 
 def WM_algorithm(intervals, params=[]):
-    """
-    WM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
+    """Approximate the endpoints using the Wu–Mendel uncertainty bounds.
 
-    output : Tuple (l, r)
+    When all lower weights vanish, return the extreme active values.
     """
-    intervals = intervals[intervals[:,0].argsort()]
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0, 0
-    
-    F = intervals[:, 2:4]
-    Y = intervals[:, 0:2]
-    # As in EIASC_algorithm/KM_algorithm/EKM_algorithm above, a degenerate
-    # rule firing pattern can make one of these F-column sums zero, making
-    # the corresponding division a genuine 0/0. There is no loop here to
-    # protect, just the resulting warning to silence.
-    with errstate(invalid="ignore", divide="ignore"):
-        y_l_sup = min(npsum(F[:, 0] * Y[:, 0]) / npsum(F[:, 0]),
-                      npsum(F[:, 1] * Y[:, 0]) / npsum(F[:, 1]))
-        y_r_inf = min(npsum(F[:, 1] * Y[:, 1]) / npsum(F[:, 1]),
-                      npsum(F[:, 0] * Y[:, 1]) / npsum(F[:, 0]))
-        c = npsum(F[:, 1] - F[:, 0]) / (npsum(F[:, 0]) * npsum(F[:, 1]))
-        y_l_inf = y_l_sup - c * (npsum(F[:, 0] * (Y[:, 0] - Y[0, 0])) *
-                                 npsum(F[:, 1] * (Y[-1, 0] - Y[:, 0]))) / (npsum(F[:, 0] * (Y[:, 0] - Y[0, 0])) + npsum(F[:, 1] * (Y[-1, 0] - Y[:, 0])))
-        y_r_sup = y_r_inf + c * (npsum(F[:, 1] * (Y[:, 1] - Y[0, 1])) *
-                                 npsum(F[:, 0] * (Y[-1, 1] - Y[:, 1]))) / (npsum(F[:, 1] * (Y[:, 1] - Y[0, 1])) + npsum(F[:, 0] * (Y[-1, 1] - Y[:, 1])))
-        y_l = (y_l_sup + y_l_inf) / 2
-        y_r = (y_r_sup + y_r_inf) / 2
-    return y_l, y_r
+    rows = _active_type_reduction_rows(intervals)
+    if len(rows) == 0:
+        return 0., 0.
+    lower, upper = rows[:, 2], rows[:, 3]
+    lower_sum, upper_sum = lower.sum(), upper.sum()
+    left = _wm_minimum(rows[:, 0], lower, upper, lower_sum, upper_sum)
+    right = -_wm_minimum(-rows[:, 1], lower, upper, lower_sum, upper_sum)
+    return float(left), float(right)
 
 
-def BMM_algorithm(intervals, params):
-    """
-    BMM algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : float
-    
-        Crisp output
-    """
-    intervals = intervals[intervals[:,0].argsort()]
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0
-    
-    F = intervals[:, 2:4]
-    Y = (intervals[:, 0] + intervals[:, 1]) / 2.
-    m = params[0]
-    n = params[1]
-    #Y = Y.reshape((Y.size,))
-    # See the note in WM_algorithm above: a degenerate rule firing pattern
-    # can make npsum(F[:, 0]) or npsum(F[:, 1]) zero, a genuine 0/0.
-    with errstate(invalid="ignore", divide="ignore"):
-        return m * npsum(F[:, 0] * Y) / npsum(F[:, 0]) + n * npsum(F[:, 1] * Y) / npsum(F[:, 1])
+def _blend_weighted_means(left_values, right_values, lower, upper, params):
+    upper_mean = _weighted_sum(right_values, upper) / upper.sum()
+    lower_sum = lower.sum()
+    if lower_sum == 0:
+        return float(upper_mean)
+    m, n = (params[0], params[1]) if len(params) else (0.5, 0.5)
+    lower_mean = _weighted_sum(left_values, lower) / lower_sum
+    return float(m * lower_mean + n * upper_mean)
 
 
-def LBMM_algorithm(intervals, params):
+def BMM_algorithm(intervals, params=[]):
+    """Return the Begian–Melek–Mendel crisp output.
+
+    params supplies the coefficients for blending the lower and upper
+    weighted means. By default both coefficients are 0.5. If only the
+    upper mean is defined, return it.
     """
-    LBMM algorithm (BMM extended by Li et al.)
-    
-    Ref. An Overview of Alternative Type-ReductionApproaches for 
-    Reducing the Computational Costof Interval Type-2 Fuzzy Logic 
-    Controllers
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : float
-    
-        Crisp output
+    rows = _active_type_reduction_rows(intervals)
+    if len(rows) == 0:
+        return 0.
+    midpoint = (rows[:, 0] + rows[:, 1]) / 2
+    return _blend_weighted_means(midpoint, midpoint, rows[:, 2], rows[:, 3], params)
+
+
+def LBMM_algorithm(intervals, params=[]):
+    """Return the Li extension of BMM using left and right endpoint values.
+
+    params has the same meaning as in BMM_algorithm.
     """
-    intervals = intervals[intervals[:,0].argsort()]
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0
-    
-    F = intervals[:, 2:4]
-    Y = intervals[:, 0:2]
-    m = params[0]
-    n = params[1]
-    # See the note in WM_algorithm above: a degenerate rule firing pattern
-    # can make npsum(F[:, 0]) or npsum(F[:, 1]) zero, a genuine 0/0.
-    with errstate(invalid="ignore", divide="ignore"):
-        return m * npsum(F[:, 0] * Y[:, 0]) / npsum(F[:, 0]) + n * npsum(F[:, 1] * Y[:, 1]) / npsum(F[:, 1])
+    rows = _active_type_reduction_rows(intervals)
+    if len(rows) == 0:
+        return 0.
+    return _blend_weighted_means(rows[:, 0], rows[:, 1], rows[:, 2], rows[:, 3], params)
 
 
 def NT_algorithm(intervals, params=[]):
-    """
-    NT algorithm
-    
-    .. rubric:: Parameters
-    
-    intervals : numpy (n, 4) array
-        
-        Y = intervals[:, 0:2]
-        
-        F = intervals[:, 2:4]
-    
-    params : List
-        
-        List of parameters of algorithm, if it is needed.
-    
-    .. rubric:: Returns
-    
-    output : float
-    
-        Crisp output
-    """
-    intervals = intervals[intervals[:,0].argsort()]
-    intervals = trim(intervals)
-    
-    if intervals is False:
-        return 0
-    
-    F = intervals[:, 2:4]
-    Y = (intervals[:, 0] + intervals[:, 1]) / 2.
-    return (npsum(Y * F[:, 1]) + npsum(Y * F[:, 0])) / (npsum(F[:, 0]) + npsum(F[:, 1]))
+    """Return the Nie–Tan crisp output using the average firing weights."""
+    rows = _active_type_reduction_rows(intervals)
+    if len(rows) == 0:
+        return 0.
+    midpoint = (rows[:, 0] + rows[:, 1]) / 2
+    weights = rows[:, 2] + rows[:, 3]
+    return float(_weighted_sum(midpoint, weights) / weights.sum())
 
 
 def Centroid(it2fs, alg_func, domain, alg_params=[]):
@@ -3379,8 +3108,9 @@ def CoSet(firing_array, consequent_array, alg_func, domain, alg_params=[]):
     intervals = []
     for l in range(len(consequent_array)):
         tmp = Centroid(consequent_array[l], alg_func, domain)
-        intervals.append([tmp[0], tmp[1], firing_array[l, 0], firing_array[l, 1]])
-    return alg_func(array(intervals), alg_params)
+        left, right = (tmp, tmp) if ndim(tmp) == 0 else tmp
+        intervals.append([left, right, firing_array[l, 0], firing_array[l, 1]])
+    return alg_func(array(intervals).reshape(-1, 4), alg_params)
 
 
 def CoSum(it2fs_array, alg_func, domain, alg_params=[]):
@@ -3415,11 +3145,11 @@ def CoSum(it2fs_array, alg_func, domain, alg_params=[]):
     
         Returns Center of sum type reduction of the input IT2FS.
     """
-    lower_sum = zeros_like(domain)
-    upper_sum = zeros_like(domain)
+    lower_sum = zeros_like(domain, dtype=float)
+    upper_sum = zeros_like(domain, dtype=float)
     for it2fs in it2fs_array:
         add(lower_sum, it2fs.lower, out=lower_sum)
-        add(upper_sum, it2fs.lower, out=upper_sum)
+        add(upper_sum, it2fs.upper, out=upper_sum)
     intervals = c_[domain, domain, lower_sum, upper_sum]
     return alg_func(intervals, alg_params)
 
@@ -4573,7 +4303,7 @@ class IT2Mamdani:
                 u = self.__t_norm(u, input_statement[1].umf(inputs[input_statement[0]], input_statement[1].umf_params))
                 l = self.__t_norm(l, input_statement[1].lmf(inputs[input_statement[0]], input_statement[1].lmf_params))
             for consequent in rule[1]:
-                B_l = meet(consequent[1].domain, consequent[1], l, u, self.__t_norm)
+                B_l = self.__meet(consequent[1].domain, consequent[1], l, u, self.__t_norm)
                 B[consequent[0]].append(B_l)
         TR = {}
         for out in self.outputs:

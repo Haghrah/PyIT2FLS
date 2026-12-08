@@ -1,58 +1,49 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Sun Apr  18 00:29:35 2021
+"""NumPy wrappers for the native type-reduction algorithms."""
 
-@author: arslan
-"""
-
-from numpy import array, zeros, double
-import numpy.ctypeslib as npct
 from ctypes import c_int
-import pathlib
+from pathlib import Path
 
-array_2d_double = npct.ndpointer(dtype=double, ndim=2, flags="CONTIGUOUS")
-array_1d_double = npct.ndpointer(dtype=double, ndim=1, flags="CONTIGUOUS")
+from numpy import ascontiguousarray, double, empty
+import numpy.ctypeslib as npct
 
-# load the library, using numpy mechanisms
-path = pathlib.Path(__file__).parent.parent.absolute()
+array_2d_double = npct.ndpointer(dtype=double, ndim=2, flags=("C_CONTIGUOUS", "ALIGNED"))
+array_1d_double = npct.ndpointer(dtype=double, ndim=1, flags=("C_CONTIGUOUS", "ALIGNED"))
+
+path = Path(__file__).resolve().parent.parent
 libcd = npct.load_library("typereduction", str(path))
 
-# setup the return types and argument types
-libcd.EIASC_algorithm.restype = None
-libcd.EIASC_algorithm.argtypes = [array_2d_double, array_1d_double, c_int, array_1d_double]
+for name in ("EIASC_algorithm", "KM_algorithm", "EKM_algorithm", "WM_algorithm"):
+    algorithm = getattr(libcd, name)
+    algorithm.restype = None
+    algorithm.argtypes = [array_2d_double, array_1d_double, c_int, array_1d_double]
 
-libcd.KM_algorithm.restype = None
-libcd.KM_algorithm.argtypes = [array_2d_double, array_1d_double, c_int, array_1d_double]
+_unused_params = empty(0, dtype=double)
 
-libcd.EKM_algorithm.restype = None
-libcd.EKM_algorithm.argtypes = [array_2d_double, array_1d_double, c_int, array_1d_double]
 
-libcd.WM_algorithm.restype = None
-libcd.WM_algorithm.argtypes = [array_2d_double, array_1d_double, c_int, array_1d_double]
+def _reduce(algorithm, intervals):
+    rows = ascontiguousarray(intervals, dtype=double)
+    if rows.shape == (0,):
+        rows = rows.reshape(0, 4)
+    if rows.ndim != 2 or rows.shape[1] != 4:
+        raise ValueError("intervals must have shape (n, 4)")
+    if not rows.flags.aligned:
+        rows = rows.copy()
+    result = empty(2, dtype=double)
+    algorithm(rows, _unused_params, len(rows), result)
+    return result
+
 
 def EIASC_algorithm(intervals, params=[]):
-    o = zeros(shape=(2, ))
-    libcd.EIASC_algorithm(intervals, array(params), len(intervals), o)
-    return o
+    return _reduce(libcd.EIASC_algorithm, intervals)
+
 
 def KM_algorithm(intervals, params=[]):
-    o = zeros(shape=(2, ))
-    libcd.KM_algorithm(intervals, array(params), len(intervals), o)
-    return o
+    return _reduce(libcd.KM_algorithm, intervals)
+
 
 def EKM_algorithm(intervals, params=[]):
-    o = zeros(shape=(2, ))
-    libcd.EKM_algorithm(intervals, array(params), len(intervals), o)
-    return o
+    return _reduce(libcd.EKM_algorithm, intervals)
+
 
 def WM_algorithm(intervals, params=[]):
-    o = zeros(shape=(2, ))
-    libcd.WM_algorithm(intervals, array(params), len(intervals), o)
-    return o
-
-
-
-
-
-
+    return _reduce(libcd.WM_algorithm, intervals)
