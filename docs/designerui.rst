@@ -11,14 +11,14 @@ MainWindow
 ----------
 .. autoclass:: pyit2fls.MainWindow
 
-.. autofunction:: pyit2fls.MainWindow._evaluate_system
+.. automethod:: pyit2fls.MainWindow._evaluate_system
 
-.. autofunction:: pyit2fls.MainWindow._open_system
+.. automethod:: pyit2fls.MainWindow._open_system
 
-.. autofunction:: pyit2fls.MainWindow._save_system
+.. automethod:: pyit2fls.MainWindow._save_system
 
 FormDialog
 ----------
 .. autoclass:: pyit2fls.FormDialog
 
-.. autofunction:: pyit2fls.FormDialog.values
+.. automethod:: pyit2fls.FormDialog.values

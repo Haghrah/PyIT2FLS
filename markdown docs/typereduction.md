@@ -15,5 +15,7 @@ Type reduction algorithms have a key role in obtaining crisp numbers from type 2
 | BMM algorithm edited by Li et al.| LBMM_algorithm |
 | Nie-Tan algorithm             | NT_algorithm |
 
-Users do not need to be directly involved with these functions and will only use them. How to use these algorithms will be explained in other sections.
+Each algorithm takes rows ordered as `[left_value, right_value, lower_weight, upper_weight]`. KM, EKM, WEKM, TWEKM, EIASC, and WM return endpoint pairs. WM gives an approximation based on uncertainty bounds. Apply `crisp` to an endpoint pair to take its midpoint. BMM, LBMM, and NT return crisp values directly.
+
+WEKM takes one nonnegative coefficient per row and defaults to unit weights. TWEKM assigns half weight to each boundary of the full sorted grid. BMM and LBMM default to equal blending and use the upper weighted mean when all lower weights are zero.
 

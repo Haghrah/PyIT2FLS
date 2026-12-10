@@ -17,6 +17,10 @@ Membership Functions
 
 .. autofunction:: pyit2fls.gaussian_mf
 
+.. autofunction:: pyit2fls.rgaussian_mf
+
+.. autofunction:: pyit2fls.lgaussian_mf
+
 .. autofunction:: pyit2fls.gauss_uncert_mean_umf
 
 .. autofunction:: pyit2fls.gauss_uncert_mean_lmf

@@ -30,7 +30,7 @@ And, it has three parameters:
 #### Functions:
 **_add_input_variable_** function: This function has a single input of type string, which is the name of a input variable. All the input variables must be defined for the system using this function. The variable name given to this function will be stored in the **_inputs_** list.
 
-**_add_output_variable_** function: As the previous function, the only input of the **_add_output_variable_** is a string. Similarly, all the input variables must be defined for the system using this function. The variable name given to this function will be stored in the **_outputs_** list.
+**_add_output_variable_** function: As the previous function, the only input of the **_add_output_variable_** is a string. Define each output variable with this function. The variable name given to this function will be stored in the **_outputs_** list.
 
 **_add_rule_** function: This function has two inputs, **_antecedent_** and **_consequent_**, which are lists of tuples. Each tuple in the **_antecedent_** list, expresses the assignment of an input variable to a fuzzy set. So, the length of the **_antecedent_** list must be equal with **_inputs_** list. The constitutive tuples of the **_consequent_** express the assignment of output variables to output states. The second element of the tuples in **_consequent_** list, must be a dictionary. This dictionary shows the output polynomial in the case of the rule. For example let an output polynomial be as 2 x1 + 4 x2 + 5. Then the dictionary for this case would be {"const":5., "x1":2., "x2":4.}. Note that this is written for an IT2 TSK FLS with two inputs, named x1 and x2. Also, the length of the **_consequent_** list must be equal with **_outputs_** list. Let's see an example of using the **_add_rule_** function. Assume that our system has two input variables named x1 and x2, and two output variables named y1 and y2. Also, assume that we have two fuzzy sets Small and Big, and the rule base of our system is as below.
 
@@ -42,6 +42,17 @@ And, it has three parameters:
 We can add these rule to the rule-base of the system using the code below:
 
 ```python
+from numpy import linspace
+from pyit2fls import IT2TSK, IT2FS_Gaussian_UncertStd, min_t_norm, max_s_norm
+
+domain = linspace(0., 1., 101)
+Small, Big = (IT2FS_Gaussian_UncertStd(domain, [center, 0.2, 0.05, 1.]) for center in (0.2, 0.8))
+mySys = IT2TSK(min_t_norm, max_s_norm)
+for name in ("x1", "x2"):
+    mySys.add_input_variable(name)
+for name in ("y1", "y2"):
+    mySys.add_output_variable(name)
+
 mySys.add_rule([("x1", Small), ("x2", Small)], 
                [("y1", {"const":1., "x1":1., "x2":1.}), 
                 ("y2", {"const":1., "x1":2., "x2":-1.})])

@@ -9,7 +9,6 @@
 project = 'PyIT2FLS'
 copyright = '2024, Amir Arslan Haghrah'
 author = 'Amir Arslan Haghrah'
-release = '0.8.0'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -28,9 +27,15 @@ html_title = 'PyIT2FLS'
 extensions = ['sphinx.ext.autodoc', 
               'sphinx.ext.mathjax', ]
 
-import os
+import re
 import sys
-sys.path.insert(0, os.path.abspath('../'))
+from pathlib import Path
+
+source_root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(source_root))
+release = re.search(r"^\s*version='([^']+)'",
+                    (source_root / 'setup.py').read_text(encoding='utf-8'), re.M).group(1)
+version = release
 
 html_theme_options = {
     # If False, expand all TOC entries

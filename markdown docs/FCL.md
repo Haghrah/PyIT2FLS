@@ -13,6 +13,8 @@ The **_FCL_** class has three functions:
 
 **_parse_fcl_** function: Takes a single input, the FCL document as a string (starting with a `FUNCTION_BLOCK` declaration), and returns a tuple `(name, variables, rules)` — the same intermediate representation produced by **_pyit2fls.FML_**'s `parse_fml` function. FUZZIFY/DEFUZZIFY `TERM` point lists are stored as `"pointsShape"` terms, understood by the new **_points_mf_** membership function.
 
+Save the Smart Tipper sample from the [file-format guide](../IEC61131-7.md) as `SmartTipper.fcl` in your working directory before running this example.
+
 ```python
 from pyit2fls.FCL import FCL
 

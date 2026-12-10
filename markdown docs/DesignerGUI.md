@@ -57,11 +57,14 @@ Every input variable gets a slider, ranged over its domain, with a live readout 
 
 Since Open/Save round-trip through the same **_variables_**/**_rules_** representation used by **_pyit2fls.FML_** and **_pyit2fls.FCL_**, a system built in the designer can also be loaded and evaluated directly in a script, without the GUI:
 
+Save the Smart Tipper sample from the [file-format guide](../IEC61131-7.md) as `SmartTipper.fcl` in your working directory before running this example.
+
 ```python
 from pyit2fls.FCL import FCL
 
 myFCL = FCL()
-name, variables, rules = myFCL.parse_fcl(open("tipper.fcl").read())
+with open("SmartTipper.fcl", encoding="utf-8") as f:
+    name, variables, rules = myFCL.parse_fcl(f.read())
 mySys = myFCL.generate(variables, rules)
 print(mySys.evaluate({"service": 8, "food": 9}))
 ```

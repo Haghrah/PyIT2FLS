@@ -50,6 +50,8 @@ def zero_mf(x, params=[]):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import zero_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = zero_mf(x)
     """
@@ -85,6 +87,8 @@ def singleton_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import singleton_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = singleton_mf(x, [0.5, 1])
     """
@@ -115,6 +119,8 @@ def const_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import const_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = const_mf(x, [0.5])
     """
@@ -146,6 +152,8 @@ def tri_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import tri_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = tri_mf(x, [0.1, 0.3, 0.5, 1])
 
@@ -205,6 +213,8 @@ def rtri_mf(x, params):
     
     .. rubric:: Examples
 
+    >>> from numpy import linspace
+    >>> from pyit2fls import rtri_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = rtri_mf(x, [0.5, 0.2, 1])
     """
@@ -237,6 +247,8 @@ def ltri_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import ltri_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = ltri_mf(x, [0.3, 0.5, 1])
     """
@@ -270,6 +282,8 @@ def trapezoid_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import trapezoid_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = trapezoid_mf(x, [0.1, 0.3, 0.5, 0.7, 1])
 
@@ -332,6 +346,8 @@ def gaussian_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gaussian_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = gaussian_mf(x, [0.5, 0.05, 1])
     """
@@ -363,6 +379,8 @@ def rgaussian_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import rgaussian_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = rgaussian_mf(x, [0.5, 0.05, 1])
     """
@@ -394,6 +412,8 @@ def lgaussian_mf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import lgaussian_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = lgaussian_mf(x, [0.5, 0.05, 1])
     """
@@ -426,6 +446,8 @@ def gauss_uncert_mean_umf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gauss_uncert_mean_umf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = gauss_uncert_mean_umf(x, [0.3, 0.7, 0.05, 1])
     """
@@ -460,6 +482,8 @@ def gauss_uncert_mean_lmf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gauss_uncert_mean_lmf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = gauss_uncert_mean_lmf(x, [0.3, 0.7, 0.2, 1])
     """
@@ -493,6 +517,8 @@ def gauss_uncert_std_umf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gauss_uncert_std_umf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = gauss_uncert_std_umf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -525,6 +551,8 @@ def gauss_uncert_std_lmf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gauss_uncert_std_lmf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = gauss_uncert_std_lmf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -557,6 +585,8 @@ def rgauss_uncert_std_umf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import rgauss_uncert_std_umf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = rgauss_uncert_std_umf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -589,6 +619,8 @@ def rgauss_uncert_std_lmf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import rgauss_uncert_std_lmf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = rgauss_uncert_std_lmf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -622,6 +654,8 @@ def lgauss_uncert_std_umf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import lgauss_uncert_std_umf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = lgauss_uncert_std_umf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -654,6 +688,8 @@ def lgauss_uncert_std_lmf(x, params):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import lgauss_uncert_std_lmf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = lgauss_uncert_std_lmf(x, [0.5, 0.2, 0.5, 1])
     """
@@ -685,6 +721,8 @@ def elliptic_mf(x, params):
 
     .. rubric:: Examples
 
+    >>> from numpy import linspace
+    >>> from pyit2fls import elliptic_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = elliptic_mf(x, [0.5, 0.25, 1.3, 1.])
     """
@@ -718,6 +756,8 @@ def semi_elliptic_mf(x, params):
 
     .. rubric:: Examples
 
+    >>> from numpy import linspace
+    >>> from pyit2fls import semi_elliptic_mf
     >>> x = linspace(0, 1, 201)
     >>> membership_value = semi_elliptic_mf(x, [0.5, 0.25, 1.3, 1.])
     """
@@ -751,6 +791,8 @@ def gbell_mf(x, params):
 
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import gbell_mf
     >>> x = linspace(0., 1., 201)
     >>> membership_value = gbell_mf(x, [0.1, 1., 0.5, 1.])
 
@@ -791,6 +833,8 @@ def points_mf(x, params):
 
     .. rubric:: Examples
 
+    >>> from numpy import linspace
+    >>> from pyit2fls import points_mf
     >>> x = linspace(0., 10., 201)
     >>> membership_value = points_mf(x, [0, 0, 5, 1, 10, 0])
     """
@@ -826,8 +870,10 @@ class T1FS:
         
         .. rubric:: Examples
         
+        >>> from numpy import linspace
+        >>> from pyit2fls import T1FS, trapezoid_mf
         >>> mySet = T1FS(linspace(0., 1., 100), 
-                         trapezoid_mf, [0, 0.4, 0.6, 1., 1.])
+        ...     trapezoid_mf, [0, 0.4, 0.6, 1., 1.])
         >>> mySet.plot()
         """
     def __init__(self, domain, mf=zero_mf, params=[]):
@@ -927,8 +973,10 @@ class T1FS:
         
         .. rubric:: Examples
         
+        >>> from numpy import linspace
+        >>> from pyit2fls import T1FS, trapezoid_mf
         >>> mySet = T1FS(linspace(0., 1., 100), 
-                         trapezoid_mf, [0, 0.4, 0.6, 1., 1.])
+        ...     trapezoid_mf, [0, 0.4, 0.6, 1., 1.])
         >>> mySet.plot(filename="mySet")
         """
         plt.figure()
@@ -1024,11 +1072,13 @@ def T1FS_plot(*sets, title=None, legends=None, filename=None,
 
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import T1FS, T1FS_plot, gaussian_mf
     >>> domain = linspace(0., 1., 100)
     >>> t1fs1 = T1FS(domain, gaussian_mf, [0.33, 0.2, 1.])
     >>> t1fs2 = T1FS(domain, gaussian_mf, [0.66, 0.2, 1.])
     >>> T1FS_plot(t1fs1, t1fs2, title="Plotting T1FSs", 
-                  legends=["First set", "Second set"])
+    ...     legends=["First set", "Second set"])
     """
     plt.figure()
     for t1fs in sets:
@@ -1086,6 +1136,8 @@ def T1FS_AND(domain, t1fs1, t1fs2, t_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import T1FS, T1FS_AND, gaussian_mf, min_t_norm
     >>> domain = linspace(0., 1., 100)
     >>> t1fs1 = T1FS(domain, gaussian_mf, [0.33, 0.2, 1.])
     >>> t1fs2 = T1FS(domain, gaussian_mf, [0.66, 0.2, 1.])
@@ -1126,6 +1178,8 @@ def T1FS_OR(domain, t1fs1, t1fs2, s_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import T1FS, T1FS_OR, gaussian_mf, max_s_norm
     >>> domain = linspace(0., 1., 100)
     >>> t1fs1 = T1FS(domain, gaussian_mf, [0.33, 0.2, 1.])
     >>> t1fs2 = T1FS(domain, gaussian_mf, [0.66, 0.2, 1.])
@@ -1615,9 +1669,11 @@ class IT2FS:
         
         .. rubric:: Examples
         
+        >>> from numpy import linspace
+        >>> from pyit2fls import IT2FS, trapezoid_mf, tri_mf
         >>> mySet = IT2FS(linspace(0., 1., 100), 
-                          trapezoid_mf, [0, 0.4, 0.6, 1., 1.], 
-                          tri_mf, [0.25, 0.5, 0.75, 0.6])
+        ...     trapezoid_mf, [0, 0.4, 0.6, 1., 1.],
+        ...     tri_mf, [0.25, 0.5, 0.75, 0.6])
         >>> mySet.plot(filename="mySet")
         """
 
@@ -1711,9 +1767,11 @@ class IT2FS:
         
         .. rubric:: Examples
         
+        >>> from numpy import linspace
+        >>> from pyit2fls import IT2FS, trapezoid_mf, tri_mf
         >>> mySet = IT2FS(linspace(0., 1., 100), 
-                          trapezoid_mf, [0, 0.4, 0.6, 1., 1.], 
-                          tri_mf, [0.25, 0.5, 0.75, 0.6])
+        ...     trapezoid_mf, [0, 0.4, 0.6, 1., 1.],
+        ...     tri_mf, [0.25, 0.5, 0.75, 0.6])
         >>> mySet.plot(filename="mySet")
         """
         plt.figure()
@@ -1808,6 +1866,8 @@ def IT2FS_Elliptic(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Elliptic
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_Elliptic(domain, [0.5, 0.25, 1.3, 0.7, 0.8])
     >>> mySet.plot()
@@ -1841,6 +1901,8 @@ def IT2FS_Semi_Elliptic(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Semi_Elliptic
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_Semi_Elliptic(domain, [0.5, 0.15, 0.05, 0.6])
     >>> mySet.plot()
@@ -1874,6 +1936,8 @@ def IT2FS_Gaussian_UncertMean(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertMean
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_Gaussian_UncertMean(domain, [0., 0.25, 0.2, 1.])
     >>> mySet.plot()
@@ -1911,6 +1975,8 @@ def IT2FS_Gaussian_UncertStd(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_Gaussian_UncertStd(domain, [0.5, 0.2, 0.05, 1.])
     >>> mySet.plot()
@@ -1948,6 +2014,8 @@ def IT2FS_RGaussian_UncertStd(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_RGaussian_UncertStd
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_RGaussian_UncertStd(domain, [0.5, 0.2, 0.05, 1.])
     >>> mySet.plot()
@@ -1989,6 +2057,8 @@ def IT2FS_LGaussian_UncertStd(domain, params, check_set=False):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_LGaussian_UncertStd
     >>> domain = linspace(0., 1., 100)
     >>> mySet = IT2FS_LGaussian_UncertStd(domain, [0.5, 0.2, 0.05, 1.])
     >>> mySet.plot()
@@ -2050,11 +2120,13 @@ def IT2FS_plot(*sets, title=None, legends=None, filename=None,
         
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd, IT2FS_plot
     >>> domain = linspace(0., 1., 100)
-    >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05])
-    >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05])
+    >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05, 1.])
+    >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05, 1.])
     >>> IT2FS_plot(it2fs1, it2fs2, title="Plotting IT2FSs", 
-                   legends=["First set", "Second set"])
+    ...     legends=["First set", "Second set"])
     """
     plt.figure()
     for it2fs in sets:
@@ -2130,6 +2202,8 @@ def TR_plot(domain, tr, title=None, legend=None, filename=None,
         
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import TR_plot
     >>> tr1 = (0.2, 0.3)
     >>> TR_plot(linspace(0., 1., 100), tr1)
     """
@@ -2167,8 +2241,10 @@ def crisp(tr):
     
     .. rubric:: Examples
     
+    >>> from pyit2fls import crisp
     >>> tr1 = (0.1, 0.3)
     >>> print(crisp(tr1))
+    0.2
     """
     return (tr[0] + tr[1]) / 2
 
@@ -2180,9 +2256,9 @@ def crisp_list(trs, o=None):
     
     .. rubric:: Parameters
     
-    trs : List of Tuples (l, r)
-        
-        A list of tuples (l, r) representing the type-reduced Interval Type-2 Fuzzy Sets.
+    trs : list of dict
+
+        Each dictionary maps output names to type-reduced endpoint pairs.
     
     o : str
         
@@ -2229,6 +2305,8 @@ def min_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import min_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = min_t_norm(a, b)
@@ -2257,6 +2335,8 @@ def product_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import product_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = product_t_norm(a, b)
@@ -2285,6 +2365,8 @@ def lukasiewicz_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import lukasiewicz_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = lukasiewicz_t_norm(a, b)
@@ -2313,6 +2395,8 @@ def drastic_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import drastic_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = drastic_t_norm(a, b)
@@ -2341,6 +2425,8 @@ def nilpotent_minimum_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import nilpotent_minimum_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = nilpotent_minimum_t_norm(a, b)
@@ -2369,6 +2455,8 @@ def hamacher_product_t_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import hamacher_product_t_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = hamacher_product_t_norm(a, b)
@@ -2398,6 +2486,8 @@ def max_s_norm(a, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import max_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = max_s_norm(a, b)
@@ -2426,6 +2516,8 @@ def probabilistic_sum_s_norm(a, *others):
 
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import probabilistic_sum_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = probabilistic_sum_s_norm(a, b)
@@ -2454,6 +2546,8 @@ def bounded_sum_s_norm(a, *others):
 
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import bounded_sum_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = bounded_sum_s_norm(a, b)
@@ -2482,6 +2576,8 @@ def drastic_s_norm(a, *others):
 
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import drastic_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = drastic_s_norm(a, b)
@@ -2510,6 +2606,8 @@ def nilpotent_maximum_s_norm(a, *others):
 
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import nilpotent_maximum_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = nilpotent_maximum_s_norm(a, b)
@@ -2538,6 +2636,8 @@ def einstein_sum_s_norm(a, *others):
 
     .. rubric:: Examples
     
+    >>> from numpy import random
+    >>> from pyit2fls import einstein_sum_s_norm
     >>> a = random.random(10,)
     >>> b = random.random(10,)
     >>> c = einstein_sum_s_norm(a, b)
@@ -2578,6 +2678,8 @@ def meet(domain, it2fs1, it2fs2, t_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd, meet, min_t_norm
     >>> domain = linspace(0., 1., 100)
     >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05, 1.])
     >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05, 1.])
@@ -2623,6 +2725,8 @@ def MEET(domain, t_norm, it2fs, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd, MEET, min_t_norm
     >>> domain = linspace(0., 1., 100)
     >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05, 1.])
     >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05, 1.])
@@ -2665,6 +2769,8 @@ def join(domain, it2fs1, it2fs2, s_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd, join, max_s_norm
     >>> domain = linspace(0., 1., 100)
     >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05, 1.])
     >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05, 1.])
@@ -2710,6 +2816,8 @@ def JOIN(domain, s_norm, it2fs, *others):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FS_Gaussian_UncertStd, JOIN, max_s_norm
     >>> domain = linspace(0., 1., 100)
     >>> it2fs1 = IT2FS_Gaussian_UncertStd(domain, [0.33, 0.2, 0.05, 1.])
     >>> it2fs2 = IT2FS_Gaussian_UncertStd(domain, [0.66, 0.2, 0.05, 1.])
@@ -3301,6 +3409,10 @@ class IT2FLS:
     The codes to simulate the aforementioned system using the PyIT2FLS 
     would be as below:
     
+    >>> from numpy import linspace
+    >>> from pyit2fls import IT2FLS, IT2FS_Gaussian_UncertStd, IT2FS_plot
+    >>> from pyit2fls import TR_plot, crisp, max_s_norm
+    >>> from pyit2fls import min_t_norm
     >>> domain = linspace(0., 1., 100)
     >>> 
     >>> Small = IT2FS_Gaussian_UncertStd(domain, [0, 0.15, 0.1, 1.])
@@ -3321,11 +3433,11 @@ class IT2FLS:
     >>> it2out, tr = myIT2FLS.evaluate({"x1":0.9, "x2":0.9}, min_t_norm, max_s_norm, domain)
     >>> it2out["y1"].plot()
     >>> TR_plot(domain, tr["y1"])
-    >>> print(crisp(tr["y1"]))
+    >>> assert 0 <= crisp(tr["y1"]) <= 1
     >>> 
     >>> it2out["y2"].plot()
     >>> TR_plot(domain, tr["y2"])
-    >>> print(crisp(tr["y2"]))
+    >>> assert 0 <= crisp(tr["y2"]) <= 1
     >>> 
     
     .. rubric:: Notes
@@ -3955,18 +4067,28 @@ class IT2TSK:
         
         Then these rules can be added to the system using the codes below:
         
+        >>> from numpy import linspace
+        >>> from pyit2fls import IT2FS_Gaussian_UncertStd, IT2TSK, max_s_norm, product_t_norm
+        >>> domain = linspace(0., 1., 101)
+        >>> Small = IT2FS_Gaussian_UncertStd(domain, [0.2, 0.2, 0.05, 1.])
+        >>> Big = IT2FS_Gaussian_UncertStd(domain, [0.8, 0.2, 0.05, 1.])
+        >>> myIT2FLS = IT2TSK(product_t_norm, max_s_norm)
+        >>> for name in ("x1", "x2"):
+        ...     myIT2FLS.add_input_variable(name)
+        >>> for name in ("y1", "y2"):
+        ...     myIT2FLS.add_output_variable(name)
         >>> myIT2FLS.add_rule([("x1", Small), ("x2", Small)], 
-                              [("y1", {"const":1., "x1":1., "x2":1.}), 
-                               ("y2", {"const":1., "x1":2., "x2":-1.})])
+        ...     [("y1", {"const":1., "x1":1., "x2":1.}),
+        ...     ("y2", {"const":1., "x1":2., "x2":-1.})])
         >>> myIT2FLS.add_rule([("x1", Small), ("x2", Big)], 
-                              [("y1", {"const":0.5, "x1":1.5, "x2":0.5}), 
-                               ("y2", {"const":0.5, "x1":1.5, "x2":-0.5})])
+        ...     [("y1", {"const":0.5, "x1":1.5, "x2":0.5}),
+        ...     ("y2", {"const":0.5, "x1":1.5, "x2":-0.5})])
         >>> myIT2FLS.add_rule([("x1", Big), ("x2", Small)], 
-                              [("y1", {"const":-0.2, "x1":2., "x2":0.1}), 
-                               ("y2", {"const":0., "x1":0.5, "x2":0.1})])
+        ...     [("y1", {"const":-0.2, "x1":2., "x2":0.1}),
+        ...     ("y2", {"const":0., "x1":0.5, "x2":0.1})])
         >>> myIT2FLS.add_rule([("x1", Big), ("x2", Big)], 
-                              [("y1", {"const":-1., "x1":4., "x2":-0.5}), 
-                               ("y2", {"const":-0.5, "x1":-0.5, "x2":1.})])
+        ...     [("y1", {"const":-1., "x1":4., "x2":-0.5}),
+        ...     ("y2", {"const":-0.5, "x1":-0.5, "x2":1.})])
         
         """
         self.rules.append((antecedent, consequent))
@@ -4052,11 +4174,11 @@ class IT2Mamdani:
         
         Parameters of the type reduction method, if needed.
     
-    algorithm="EIASC" : str
-        
-        Indicates the type reduction algorithm name and should be 
-        one of the algorithms listed below:
-        KM, EKM, WEKM, TWEKM, EIASC, WM, BMM, LBMM, and NT.
+    algorithm : str or callable
+
+        Defaults to ``"EIASC"``. Built-in names are KM, EKM, WEKM, TWEKM,
+        EIASC, WM, BMM, LBMM, and NT. A custom algorithm receives an array
+        of interval rows and the algorithm parameters.
     
     algorithm_params=[] : List
         
@@ -4102,18 +4224,12 @@ class IT2Mamdani:
     
     evaluate:
         
-        Evaluates the IT2FLS's output for a specified crisp input. This function 
-        is selected based on the constructor function parameter, method, among 5 
-        private functions below:
-        __Mamdani_Centroid, __Mamdani_CoSet, __Mamdani_CoSum, __Mamdani_Height, and 
-        __Mamdani_ModiHe.
-        The only input of the evaluate function is a dictionary named inputs 
-        in which the keys are input variable names as str and the values are 
-        the crisp value of inputs to be evaluated.
-        The output of the evaluate function depends on the method selected
-        while constructing the class. For more information, please refer to 
-        the examples.
-    
+        Accepts a dictionary of crisp input values keyed by input name.
+        Centroid returns the aggregated sets and type-reduced results as a
+        pair of dictionaries. Other methods return the type-reduced
+        dictionary alone. Type-reduced values can be endpoint pairs or
+        crisp numbers, according to the selected algorithm.
+
     .. rubric:: Notes
     
     While using the IT2Mamdani class the user must take care of the items listed below:

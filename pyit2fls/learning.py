@@ -1501,7 +1501,7 @@ class T1Mamdani_ML(T1Fuzzy_ML):
 
         std : float
 
-            The standard deviation for the Gaussian membership functions used in the fuzzy system.
+            The standard deviation of each output Gaussian. The antecedents use their learned widths.
 
         .. rubric:: Returns
 
@@ -1602,7 +1602,7 @@ class T1TSK_ML(T1Fuzzy_ML):
 
         std : float
 
-            The standard deviation for the Gaussian membership functions used in the fuzzy system.
+            Retained for compatibility. The generated antecedents use the learned Gaussian widths.
 
         .. rubric:: Returns
 

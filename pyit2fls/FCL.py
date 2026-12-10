@@ -181,7 +181,7 @@ class FCL:
 
         Parses an FCL text document into the shared ``(name, variables,
         rules)`` intermediate representation (the same one produced by
-        :func:`pyit2fls.FML.FML.parse_fml`).
+        :meth:`pyit2fls.FML.FML.parse_fml`).
 
     generate:
 
@@ -195,10 +195,7 @@ class FCL:
 
     .. rubric:: Examples
 
-    >>> myFCL = FCL()
-    >>> name, variables, rules = myFCL.parse_fcl(fcl_text)
-    >>> system = myFCL.generate(variables, rules)
-    >>> system.evaluate({"temp": 25})
+    See the file-format guide for a complete input document and evaluation example.
     """
 
     def generate(self, variables, rules):
@@ -224,7 +221,7 @@ class FCL:
         output : tuple
 
             A tuple ``(system_name, variables, rules)``, with the same
-            shape produced by :func:`pyit2fls.FML.FML.parse_fml`. FUZZIFY/
+            shape produced by :meth:`pyit2fls.FML.FML.parse_fml`. FUZZIFY/
             DEFUZZIFY TERM points are stored with ``"set": "pointsShape"``,
             understood by :func:`pyit2fls.points_mf`.
 
@@ -283,7 +280,7 @@ class FCL:
 
         Terms are always written out as explicit ``(x, y)`` point lists.
         Terms already stored with ``"set": "pointsShape"`` (as produced by
-        :func:`parse_fcl`) round-trip exactly; other membership function
+        :meth:`pyit2fls.FCL.FCL.parse_fcl`) round-trip exactly; other membership function
         shapes (e.g. those authored through :mod:`pyit2fls.FML` or the
         designer GUI) are sampled at 21 evenly spaced points across the
         variable's domain, which is an approximation for non-piecewise-

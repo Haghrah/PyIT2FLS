@@ -1,26 +1,20 @@
-Languages (FML and FCL)
-========================
+Fuzzy System File Formats
+=========================
 
-generate_system
-----------------
-.. autofunction:: pyit2fls.generate_system
+.. py:module:: pyit2fls.FML
 
-FML
----
-.. autoclass:: pyit2fls.FML
+.. autofunction:: pyit2fls.FML.generate_system
 
-.. autofunction:: pyit2fls.FML.parse_fml
+Fuzzy Markup Language
+---------------------
 
-.. autofunction:: pyit2fls.FML.generate
+.. autoclass:: pyit2fls.FML.FML
+   :members: parse_fml, generate, export_fml
 
-.. autofunction:: pyit2fls.FML.export_fml
+Fuzzy Control Language
+----------------------
 
-FCL
----
-.. autoclass:: pyit2fls.FCL
+.. py:module:: pyit2fls.FCL
 
-.. autofunction:: pyit2fls.FCL.parse_fcl
-
-.. autofunction:: pyit2fls.FCL.generate
-
-.. autofunction:: pyit2fls.FCL.export_fcl
+.. autoclass:: pyit2fls.FCL.FCL
+   :members: parse_fcl, generate, export_fcl

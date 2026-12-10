@@ -8,8 +8,8 @@ The t-norms and s-norms provided by the PyIT2FLS are introduced in previous sect
 It must be noted that the users can define new t-norms and s-norms, too. The user defined t-norm or s-norm functions must follow the structure below:
 
 ```python
-def userdefined_norm(a, b)
-	return some_calculations(a, b)
+def userdefined_norm(a, b):
+    return a * b
 ```
 
 ### Example

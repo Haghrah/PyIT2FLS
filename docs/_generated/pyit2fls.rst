@@ -40,11 +40,18 @@ From Source
 ^^^^^^^^^^^
 
 Download and unzip the source code into a directory. Then, 
-navigate to the PyIT2FLS folder and run the following command:
+navigate to the PyIT2FLS folder. On Linux or macOS, create a virtual
+environment and install the checkout with its Python interpreter.
 
 .. code-block:: shell
 
-    pip3 install .
+    python3 -m venv .venv
+    .venv/bin/python -m pip install -e .
+    .venv/bin/python examples/ex_13.py
+
+Use the same interpreter for examples in your terminal or IDE. If a
+3D example fails to import ``matplotlib.tri.triangulation``, check that
+Matplotlib and ``mpl_toolkits.mplot3d`` come from the same installation.
 
 Using PyPI
 ^^^^^^^^^^
@@ -368,8 +375,8 @@ The *IT2FS* class requires five parameters to create an interval Type 2 fuzzy se
 
     from pyit2fls import (IT2FS, tri_mf, const_mf, rtri_mf, ltri_mf, 
                         trapezoid_mf, gaussian_mf, IT2FS_Gaussian_UncertMean, 
-                        IT2FS_Gaussian_UncertStd, R_IT2FS_Gaussian_UncertStd, 
-                        L_IT2FS_Gaussian_UncertStd, IT2FS_plot, )
+                        IT2FS_Gaussian_UncertStd, IT2FS_RGaussian_UncertStd,
+                        IT2FS_LGaussian_UncertStd, IT2FS_plot, )
     from numpy import linspace
 
     domain = linspace(0, 4, 1001)
@@ -442,8 +449,8 @@ spread, and height.
 There are two other widely used Gaussian-type fuzzy sets in applications, for which 
 PyIT2FLS provides specific functions to define them easily: right-sided and left-sided 
 Gaussian interval Type 2 fuzzy sets with uncertain standard deviation values. The 
-functions for defining these sets are *R_IT2FS_Gaussian_UncertStd* and 
-*L_IT2FS_Gaussian_UncertStd*.
+functions for defining these sets are *IT2FS_RGaussian_UncertStd* and
+*IT2FS_LGaussian_UncertStd*.
 
 The inputs to these functions are the domain and a parameters list. The parameters 
 list for both functions should include the mean, standard deviation center, 
@@ -451,8 +458,8 @@ standard deviation spread, and height.
 
 .. code-block:: python
 
-    RGaussian_UncertStd = R_IT2FS_Gaussian_UncertStd(domain, [3.25, 0.2, 0.05, 0.6])
-    LGaussian_UncertStd = L_IT2FS_Gaussian_UncertStd(domain, [3.75, 0.2, 0.05, 0.6])
+    RGaussian_UncertStd = IT2FS_RGaussian_UncertStd(domain, [3.25, 0.2, 0.05, 0.6])
+    LGaussian_UncertStd = IT2FS_LGaussian_UncertStd(domain, [3.75, 0.2, 0.05, 0.6])
 
 Finally, let's plot all of these sets using the *IT2FS_plot* function:
 
@@ -489,16 +496,16 @@ In this example, we define two *IT2FS* s and then calculate their MEET and JOIN 
 
 .. code-block:: python
 
-    from pyit2fls import (IT2FS, R_IT2FS_Gaussian_UncertStd, 
-                        L_IT2FS_Gaussian_UncertStd, IT2FS_plot, 
+    from pyit2fls import (IT2FS, IT2FS_RGaussian_UncertStd,
+                        IT2FS_LGaussian_UncertStd, IT2FS_plot,
                         hamacher_product_t_norm, probabilistic_sum_s_norm, 
                         meet, join, )
     from numpy import linspace
 
     domain = linspace(1, 2, 1001)
 
-    RGaussian_UncertStd = R_IT2FS_Gaussian_UncertStd(domain, [1.25, 0.2, 0.05, 0.6])
-    LGaussian_UncertStd = L_IT2FS_Gaussian_UncertStd(domain, [1.75, 0.2, 0.05, 0.6])
+    RGaussian_UncertStd = IT2FS_RGaussian_UncertStd(domain, [1.25, 0.2, 0.05, 0.6])
+    LGaussian_UncertStd = IT2FS_LGaussian_UncertStd(domain, [1.75, 0.2, 0.05, 0.6])
 
     IT2FS_plot(RGaussian_UncertStd, LGaussian_UncertStd, 
                legends=["IT2FS1", 
@@ -928,7 +935,7 @@ The output plots achieved by this example would be as:
 
 Finally, we obtain the outputs of the fuzzy rules as follows. Note that we used a random number generation-based solver to find the optimal parameters; therefore, each run may yield different results.
 
-.. code-block:: plaintext
+.. code-block:: text
 
     Rule 1: 0.5936306702649519
     Rule 2: 6.088185997131968
@@ -939,7 +946,7 @@ Finally, we obtain the outputs of the fuzzy rules as follows. Note that we used 
 The next model to be used is *IT2Mamdani_ML*. It shares the same constructor arguments
 as *IT2TSK_ML* — the number of inputs, the number of rules, the interval type-2 fuzzy
 set class, the parameter bounds, and the optimization algorithm — but its consequents
-are interval type-2 fuzzy sets rather than TSK-style linear polynomials, and it is
+are interval type-2 fuzzy sets rather than the constant consequents learned by *IT2TSK_ML*, and it is
 trained and evaluated the same way:
 
 .. code-block:: python
@@ -998,9 +1005,9 @@ exactly like the systems built by hand in Example 2 and Example 3:
     generatedT1TSK = myT1TSK.get_T1TSK()
     for i, rule in enumerate(generatedT1TSK.rules):
         antecedent, consequent = rule
-        ruleText = f"Rule {i+1}: IF X1 IS [{antecedent[0][1]}] AND X2 IS [{antecedent[1][1]}] THEN Y IS [{consequent[0][1]}]"
+        ruleText = f"Rule {i+1}: IF X1 IS [{antecedent[0][1]}] AND X2 IS [{antecedent[1][1]}] THEN Y IS [{consequent[0][1]()}]"
         print(ruleText)
-    print(generatedT1TSK.evaluate({"X1": 0.5, "X2": -0.3}, params=(0.5, -0.3)))
+    print(generatedT1TSK.evaluate({"X1": 0.5, "X2": -0.3}, params=()))
 
     generatedT1Mamdani = myT1Mamdani.get_T1Mamdani()
     for i, rule in enumerate(generatedT1Mamdani.rules):
@@ -1019,9 +1026,9 @@ the `IEEE 1855 Fuzzy Markup Language (FML) <https://github.com/Haghrah/PyIT2FLS/
 through the *FML* class, and the `IEC 61131-7 Fuzzy Control Language (FCL) <https://github.com/Haghrah/PyIT2FLS/blob/master/IEC61131-7.md>`_,
 through the *FCL* class. Both classes share the same parser/generator shape:
 *parse_fml*/*parse_fcl* reads a document into a ``(name, variables, rules)`` triple,
-and *generate* builds a runnable *T1Mamdani* system out of it (via the shared
-*generate_system* function); *export_fml*/*export_fcl* serializes a system back out
-to text.
+and *generate* builds a runnable *T1Mamdani* system for the supported Mamdani
+rule bases. Build runnable Type 1 TSK systems with the Python *T1TSK* API.
+*export_fml* and *export_fcl* serialize the parsed representation to text.
 
 In this example, we define a small restaurant-tipping controller directly as FCL
 text and evaluate it, without ever constructing *T1FS* or *T1Mamdani* objects by

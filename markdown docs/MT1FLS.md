@@ -13,7 +13,7 @@ The **_T1Mamdani_** class has four functions embedded:
 3. **_add_rule_**
 4. **_evaluate_**
 
-And, it has three parameters:
+And, it has five attributes:
 
 1. **_inputs_**: List of strings
 2. **_outputs_**: List of strings
@@ -25,7 +25,7 @@ And, it has three parameters:
 
 **_add_input_variable_** function: This function has a single input of type string, which is the name of a input variable. All the input variables must be defined for the system using this function. The variable name given to this function will be stored in the **_inputs_** list.
 
-**_add_output_variable_** function: As the previous function, the only input of the **_add_output_variable_** is a string. Similarly, all the input variables must be defined for the system using this function. The variable name given to this function will be stored in the **_outputs_** list.
+**_add_output_variable_** function: As the previous function, the only input of the **_add_output_variable_** is a string. Define each output variable with this function. The variable name given to this function will be stored in the **_outputs_** list.
 
 **_add_rule_** function: This function has two inputs, **_antecedent_** and **_consequent_**, which are lists of tuples. Each tuple in the **_antecedent_** list, expresses the assignment of an input variable to a fuzzy set. So, the length of the **_antecedent_** list must be equal with **_inputs_** list. Similarly, the constitutive tuples of the **_consequent_** express the assignment of output variables to fuzzy sets. Also, the length of the **_consequent_** list must be equal with **_outputs_** list. Let's see an example of using the **_add_rule_** function. Assume that our system has two input variables named x1 and x2, and two output variables named y1 and y2. Also, assume that we have three fuzzy sets Small, Medium, and Large, and the rule base of our system is as below.
 
@@ -36,6 +36,17 @@ And, it has three parameters:
 We can add these rule to the rule-base of the system using the code below:
 
 ```python
+from numpy import linspace
+from pyit2fls import T1Mamdani, T1FS, gaussian_mf
+
+domain = linspace(0., 1., 101)
+Small, Medium, Large = (T1FS(domain, gaussian_mf, [center, 0.2, 1.]) for center in (0.2, 0.5, 0.8))
+mySys = T1Mamdani()
+for name in ("x1", "x2"):
+    mySys.add_input_variable(name)
+for name in ("y1", "y2"):
+    mySys.add_output_variable(name)
+
 mySys.add_rule([("x1", Small), ("x2", Small)], [("y1", Small), ("y2", Large)])
 mySys.add_rule([("x1", Medium), ("x2", Medium)], [("y1", Medium), ("y2", Small)])
 mySys.add_rule([("x1", Large), ("x2", Large)], [("y1", Large), ("y2", Small)])

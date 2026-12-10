@@ -103,7 +103,7 @@ class FormDialog(QDialog):
     fields : list of tuple
 
         Each tuple is ``(key, label, default_text)``. ``key`` is the name
-        under which the field's text is returned by :func:`values`.
+        under which the field's text is returned by :meth:`pyit2fls.FormDialog.values`.
     """
     def __init__(self, parent, title, fields):
         super().__init__(parent)

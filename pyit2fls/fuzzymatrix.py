@@ -6,7 +6,8 @@ Created on Mon Apr 12 16:14:58 2021
 @author: arslan
 """
 
-from numpy import (array, zeros, min, max, sum, 
+from numpy import all as _all, asarray as _asarray
+from numpy import (array, zeros, min, max, sum,
                    minimum, maximum, vstack, 
                    array_equal, )
 
@@ -32,6 +33,8 @@ def T1FMatrix(matrix, t1fs):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import T1FMatrix, T1FS, gaussian_mf
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -57,6 +60,8 @@ def T1FMatrix_Complement(matrix):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import T1FMatrix, T1FMatrix_Complement, T1FS, gaussian_mf
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -91,6 +96,9 @@ def T1FMatrix_Intersection(m1, m2, t_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import T1FMatrix, T1FMatrix_Intersection, T1FS
+    >>> from pyit2fls import gaussian_mf, min_t_norm
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -127,6 +135,8 @@ def T1FMatrix_Union(m1, m2, s_norm):
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import T1FMatrix, T1FMatrix_Union, T1FS, gaussian_mf, max_s_norm
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -143,22 +153,24 @@ def Minmax(m1, m2):
     
     .. rubric:: Parameters
     
-    m1 : numpy (n, m, ) shaped array
+    m1 : numpy (m, n) shaped array
         
         The first fuzzy matrix.
     
-    m2 : numpy (n, m, ) shaped array
+    m2 : numpy (n, q) shaped array
         
         The second fuzzy matrix.
     
     .. rubric:: Returns
     
-    output : numpy (n, m, ) shaped array
+    output : numpy (m, q) shaped array
         
         Returns min-max of the input matrices.
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import Minmax, T1FMatrix, T1FS, gaussian_mf
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -183,22 +195,24 @@ def Maxmin(m1, m2):
     
     .. rubric:: Parameters
     
-    m1 : numpy (n, m, ) shaped array
+    m1 : numpy (m, n) shaped array
         
         The first fuzzy matrix.
     
-    m2 : numpy (n, m, ) shaped array
+    m2 : numpy (n, q) shaped array
         
         The second fuzzy matrix.
     
     .. rubric:: Returns
     
-    output : numpy (n, m, ) shaped array
+    output : numpy (m, q) shaped array
         
         Returns max-min of the input matrices.
     
     .. rubric:: Examples
     
+    >>> from numpy import linspace, random
+    >>> from pyit2fls import Maxmin, T1FMatrix, T1FS, gaussian_mf
     >>> matrix = random.rand(3, 3)
     >>> domain = linspace(0., 1., 101)
     >>> A = T1FS(domain, mf=gaussian_mf, params=[0.6, 0.2, 1.])
@@ -234,8 +248,13 @@ def T1FMatrix_isNull(matrix):
         
         Returns True if all elements are zero, else False.
 
+    >>> from pyit2fls import T1FMatrix_isNull
+    >>> T1FMatrix_isNull([[0., 0.], [0., 0.]])
+    True
+    >>> T1FMatrix_isNull([[0., 1.]])
+    False
     """
-    return array_equal(matrix, 0.)
+    return bool(_all(_asarray(matrix) == 0.))
 
 def T1FMatrix_isUniversal(matrix):
     """
@@ -253,12 +272,21 @@ def T1FMatrix_isUniversal(matrix):
         
         Returns True if all elements are one, else False.
 
+    >>> from pyit2fls import T1FMatrix_isUniversal
+    >>> T1FMatrix_isUniversal([[1., 1.], [1., 1.]])
+    True
+    >>> T1FMatrix_isUniversal([[1., 0.]])
+    False
     """
-    return array_equal(matrix, 1.)
+    return bool(_all(_asarray(matrix) == 1.))
 
 def T1FSoftMatrix_Product(r, c, norm, *matrices):
     """
-    Calculates soft matrix product.
+    Combine one or more matrices elementwise using the binary ``norm``.
+
+    Return the sum of each combined row divided by the number of input
+    matrices. The positional arguments ``r`` and ``c`` are retained for
+    compatibility. The operation uses the input matrices' actual shapes.
     """
     if len(matrices) == 0:
         raise ValueError("At least one matrix is required.")
@@ -270,7 +298,10 @@ def T1FSoftMatrix_Product(r, c, norm, *matrices):
 
 def T1FSoftMatrix(U, F):
     """
-    Creates a soft matrix.
+    Evaluate each function in ``F`` over the universe ``U``.
+
+    Return a matrix with one row per function and one column per value in
+    the universe.
     """
     U = array(U)
     t1fsoftmatrix = []

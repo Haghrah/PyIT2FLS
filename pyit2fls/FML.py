@@ -4,7 +4,7 @@ Support for the IEEE 1855 Fuzzy Markup Language (FML) standard.
 This module parses FML XML documents into a lightweight intermediate
 representation (a pair of ``variables``/``rules`` dictionaries), and builds
 a runnable :class:`pyit2fls.T1Mamdani` or :class:`pyit2fls.T1TSK` system out
-of that representation through :func:`generate_system`. The same
+of that representation through :func:`pyit2fls.FML.generate_system`. The same
 intermediate representation is also produced by :mod:`pyit2fls.FCL` (the
 IEC 61131-7 Fuzzy Control Language parser) and consumed by the PyIT2FLS
 designer GUI (:mod:`pyit2fls.designerui`), so all three share a single
@@ -79,8 +79,8 @@ def _defuzzification_from_attr(defuzzifier):
 def generate_system(variables, rules):
     """
     Builds a Type 1 Fuzzy Logic System (Mamdani or TSK) out of the shared
-    intermediate representation produced by :func:`FML.parse_fml` and
-    :func:`pyit2fls.FCL.parse_fcl`.
+    intermediate representation produced by :meth:`pyit2fls.FML.FML.parse_fml` and
+    :meth:`pyit2fls.FCL.FCL.parse_fcl`.
 
     .. rubric:: Parameters
 
@@ -89,7 +89,7 @@ def generate_system(variables, rules):
         A dictionary with keys ``"input"`` and ``"output"``, each mapping
         variable names to a dict with keys ``"domainleft"``,
         ``"domainright"``, and ``"terms"``. ``"terms"`` maps term names to a
-        dict with keys ``"set"`` (a key of :data:`MF_MAP`), ``"params"``
+        dict with keys ``"set"`` (a key of ``MF_MAP``), ``"params"``
         (a list of floats), and ``"complement"`` (the string ``"true"`` or
         ``"false"``).
 
@@ -106,7 +106,10 @@ def generate_system(variables, rules):
 
     output : T1Mamdani or T1TSK
 
-        The fuzzy logic system built from the given variables and rules.
+        For Mamdani rules, the generated system is ready to evaluate.
+        TSK construction currently stores consequent dictionaries, while
+        T1TSK evaluation requires callables. Use the Python T1TSK API
+        directly for runnable TSK systems.
 
     .. rubric:: Notes
 
@@ -117,8 +120,8 @@ def generate_system(variables, rules):
     ``"connector"`` is ``"or"`` and which has more than one antecedent
     clause.
 
-    Rule ``"weight"`` values are carried through by :func:`parse_fml` and
-    :func:`pyit2fls.FCL.parse_fcl` but are **not** applied while
+    Rule ``"weight"`` values are carried through by :meth:`pyit2fls.FML.FML.parse_fml` and
+    :meth:`pyit2fls.FCL.FCL.parse_fcl` but are **not** applied while
     evaluating the generated system: doing so would require changes to the
     firing-strength arithmetic in every ``T1Mamdani``/``T1TSK`` evaluate
     method, which is out of the scope of this module.
@@ -199,14 +202,14 @@ def ensure_negated_term(variables, var_name, term_name):
     Lazily creates the complemented (negated) counterpart of a term, and
     returns its name, so that clause-level negation -- FML's ``NOT="true"``
     clause attribute, or FCL's ``IS NOT`` -- can be expressed through the
-    same per-term ``complement`` mechanism used by :func:`generate_system`,
+    same per-term ``complement`` mechanism used by :func:`pyit2fls.FML.generate_system`,
     without any extra seam in the fuzzy logic system classes themselves.
 
     .. rubric:: Parameters
 
     variables : dict
 
-        See :func:`generate_system`. Mutated in place: the negated term is
+        See :func:`pyit2fls.FML.generate_system`. Mutated in place: the negated term is
         added to ``variables[var_type][var_name]["terms"]`` the first time
         it is requested.
 
@@ -248,22 +251,19 @@ class FML:
 
     generate:
 
-        Builds a runnable :class:`pyit2fls.T1Mamdani`/:class:`pyit2fls.T1TSK`
-        system out of that representation (a thin wrapper of
-        :func:`generate_system`).
+        Builds a runnable :class:`pyit2fls.T1Mamdani` system from a supported
+        Mamdani rule base (a thin wrapper of
+        :func:`pyit2fls.FML.generate_system`).
 
     .. rubric:: Examples
 
-    >>> myFML = FML()
-    >>> name, variables, rules = myFML.parse_fml(fml_xml_string)
-    >>> system = myFML.generate(variables, rules)
-    >>> system.evaluate({"temp": 25})
+    See the file-format guide for a complete input document and evaluation example.
     """
 
     def generate(self, variables, rules):
         """
-        Builds a Type 1 Fuzzy Logic System (Mamdani or TSK) based on parsed
-        variables and rules. See :func:`generate_system`.
+        Build a Type 1 system from parsed variables and rules. For runnable
+        systems, use a Mamdani rule base. See :func:`pyit2fls.FML.generate_system`.
         """
         return generate_system(variables, rules)
 
@@ -282,7 +282,7 @@ class FML:
         output : tuple
 
             A tuple ``(system_name, variables, rules)``. See
-            :func:`generate_system` for the shape of ``variables`` and
+            :func:`pyit2fls.FML.generate_system` for the shape of ``variables`` and
             ``rules``.
         """
         Variables = {"input": {}, "output": {}}
@@ -367,7 +367,7 @@ class FML:
 
         rules : dict
 
-            See :func:`generate_system` for the shape of ``variables`` and
+            See :func:`pyit2fls.FML.generate_system` for the shape of ``variables`` and
             ``rules``.
 
         .. rubric:: Returns
@@ -379,11 +379,11 @@ class FML:
         .. rubric:: Notes
 
         Every term, including the synthetic ``NOT_<term>`` complements
-        created by :func:`pyit2fls.FCL.FCL.parse_fcl` for ``IS NOT``
+        created by :meth:`pyit2fls.FCL.FCL.parse_fcl` for ``IS NOT``
         clauses, is written out as an ordinary ``<FuzzyTerm>`` with its
         ``complement`` attribute — that mechanism is native to FML, so no
         special-casing is needed for a correct round trip through
-        :func:`parse_fml`.
+        :meth:`pyit2fls.FML.FML.parse_fml`.
         """
         def fmt(v):
             return f"{float(v):g}"

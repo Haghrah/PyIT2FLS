@@ -25,7 +25,7 @@ The output plots of this example are represented as below.
 
 |  The **_SMALL_** and **_LARGE_** sets  | Join of the two sets |
 |:---------------------:|:-----------:|
-| <img src="https://raw.githubusercontent.com/Haghrah/PyIT2FLS/master/docs/images/3.1.png" width="256"> | <img src="https://raw.githubusercontent.com/Haghrah/PyIT2FLS/master/docs/images/3.2.png" width="256"> |
+| <img src="images/3.1.png" width="256"> | <img src="images/3.2.png" width="256"> |
 
 In the next example we are going to define a new t-norm an use it in meet operator. Let's define Łukasiewicz t-norm defined by the formula below:
 

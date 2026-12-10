@@ -64,7 +64,7 @@ To install from a local clone of the repository instead, clone it (or download a
 
 ### Some notes on version 0.9.0
 - Support for the [IEC 61131-7 Fuzzy Control Language (FCL)](IEC61131-7.md) standard, through the new **_FCL_** class (`pyit2fls.FCL`): parses the core Mamdani subset of FCL (`FUNCTION_BLOCK`/`VAR_INPUT`/`VAR_OUTPUT`/`FUZZIFY`/`DEFUZZIFY`/`RULEBLOCK`) into a runnable **_T1Mamdani_** system, and exports a system back out as FCL text.
-- The [IEEE 1855 Fuzzy Markup Language (FML)](IEEE1855.md) support (**_FML_** class, `pyit2fls.FML`) has been completed:
+- The [IEEE 1855 Fuzzy Markup Language (FML)](IEEE1855.md) support (**_FML_** class, `pyit2fls.FML`) covers parsing, generation, and export for the supported Mamdani rule bases:
     - The rule base's `andMethod`/`activationMethod` now actually select the underlying fuzzy inference engine, instead of always defaulting to *Product*.
     - Clause-level negation (FML's `NOT="true"`, FCL's `IS NOT`) is now supported.
     - Rules whose antecedent clauses are OR-connected now raise a clear error instead of being silently (and incorrectly) combined with AND — the underlying **_T1Mamdani_**/**_T1TSK_** engines only support AND-combined antecedents; model an OR relationship as two separate rules sharing the same consequent instead.
