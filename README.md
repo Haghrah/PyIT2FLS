@@ -53,6 +53,15 @@ To install from a local clone of the repository instead, clone it (or download a
 ### Features coming up in the next version
 - Supporting Generalized Type 2 Fuzzy Sets and Systems.
 
+### Some notes on version 0.9.1
+
+- Fixed the EKM switch-point indexing reported and patched by Kulraj69. WEKM now keeps coefficients attached to their input rows during sorting and defaults to unit weights. TWEKM applies half weights at the boundaries of the full grid.
+- Corrected the Wu–Mendel right-endpoint formula and improved type reduction for singletons, ties, zero firing strengths, and very small weights. BMM and LBMM default to equal blending and use the upper weighted mean when all lower weights are zero.
+- Updated the optional C implementations of KM, EKM, EIASC, and WM to sort internal copies and preserve the input array. Fixed Center of Sums aggregation and allowed Center of Sets to use crisp consequent centroids.
+- Stabilized Type 1 Gaussian learning when firing strengths underflow and preserved fractional predictions when computing loss against integer targets. Exported Type 1 rules use the learned Gaussian widths, and each exported TSK rule retains its own consequent.
+- Updated the Mackey–Glass example to order its Gaussian membership bounds while preserving the original curves. Sphinx Example 9 now saves rule plots under its own filenames.
+- The regression suite checks exact type reduction against exhaustive enumeration on 4,000 seeded cases, checks approximation formulas and numerical edge cases, and exercises the optional C implementations when a C compiler is available. [Type-reduction tests](tests/test_type_reduction.py) · [Learning tests](tests/test_learning.py)
+
 ### Some notes on version 0.9.0
 - Support for the [IEC 61131-7 Fuzzy Control Language (FCL)](IEC61131-7.md) standard, through the new **_FCL_** class (`pyit2fls.FCL`): parses the core Mamdani subset of FCL (`FUNCTION_BLOCK`/`VAR_INPUT`/`VAR_OUTPUT`/`FUZZIFY`/`DEFUZZIFY`/`RULEBLOCK`) into a runnable **_T1Mamdani_** system, and exports a system back out as FCL text.
 - The [IEEE 1855 Fuzzy Markup Language (FML)](IEEE1855.md) support (**_FML_** class, `pyit2fls.FML`) has been completed:
@@ -136,9 +145,18 @@ While we strive for quality and reliability, no software is perfect. If you enco
 - In previous versions, the height of the IT2FS_Gaussian_UncertStd and IT2FS_Gaussian_UncertMean IT2FSs was fixed to 1 by default. In the new version, the user must give the height value in the parameters list as the last element.
 
 ## Examples
-Some initial examples of using PyIT2FLS are provided below. All the examples are tested
-against only the latest version of PyIT2FLS and may be incompatible with older versions.
-Please update PyIT2FLS to the latest version before running them.
+
+Run the examples with the PyIT2FLS version from the same checkout. From the repository root on Linux or macOS, create a virtual environment and use its Python interpreter for both installation and execution.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python examples/ex_13.py
+```
+
+If a 3D example raises `ModuleNotFoundError: No module named 'matplotlib.tri.triangulation'`, Python may be loading Matplotlib and `mpl_toolkits.mplot3d` from different installations. Use the virtual environment's interpreter in your terminal or IDE so both come from the same installation.
+
+The examples under `examples/`, including the Sphinx examples, passed headless checks with Matplotlib 3.6.3 and 3.10.9. The longest training demos were checked with reduced optimizer budgets.
 
 * [Ex1](https://github.com/Haghrah/PyIT2FLS/blob/master/examples/ex_1.py): Defining an Interval Type 2 Fuzzy Set (IT2FS).
 

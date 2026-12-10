@@ -7,7 +7,7 @@ Created on Sat May 18 13:13:55 2019
 """
 import numpy as np
 import matplotlib.pyplot as plt
-from pyit2fls import (IT2FS_Gaussian_UncertStd, IT2Mamdani, min_t_norm, max_s_norm, )
+from pyit2fls import (IT2FS, IT2Mamdani, gaussian_mf, singleton_mf, min_t_norm, max_s_norm)
 import PyIT2FLSPSO
 from time import time
 
@@ -41,56 +41,37 @@ it2fls.add_input_variable("B")
 it2fls.add_input_variable("C")
 it2fls.add_output_variable("O")
 
-it2fls.add_rule([("A", ), ("B", ), ("C", )], [("O", )])
-it2fls.add_rule([("A", ), ("B", ), ("C", )], [("O", )])
-it2fls.add_rule([("A", ), ("B", ), ("C", )], [("O", )])
+
+def set_rules(parameters):
+    def make_set(mean, std, spread):
+        # A Gaussian depends on the magnitude of its width. Keep both
+        # curves and assign the narrower one to the lower membership bound.
+        lower, upper = sorted((abs(std - spread / 2), abs(std + spread / 2)))
+        upper_mf, upper_params = (gaussian_mf, [mean, upper, 1.]) if upper else (
+            singleton_mf, [mean, 1.])
+        lower_mf, lower_params = (gaussian_mf, [mean, lower, 1.]) if lower else (
+            singleton_mf, [mean, 1.])
+        return IT2FS(domain, upper_mf, upper_params, lower_mf, lower_params)
+
+    input_a, input_b, input_c, output = (
+        [make_set(*params) for params in group]
+        for group in np.asarray(parameters, dtype=float).reshape(4, 3, 3)
+    )
+    it2fls.rules[:] = [
+        ([("A", a), ("B", b), ("C", c)], [("O", o)])
+        for a, b, c, o in zip(input_a, input_b, input_c, output)
+    ]
+
 
 def calculate(x, i):
-    A1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[:3], 1))
-    A2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[3:6], 1))
-    A3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[6:9], 1))
-    
-    B1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[9:12], 1))
-    B2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[12:15], 1))
-    B3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[15:18], 1))
-    
-    C1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[18:21], 1))
-    C2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[21:24], 1))
-    C3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[24:27], 1))
-    
-    O1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[27:30], 1))
-    O2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[30:33], 1))
-    O3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[33:36], 1))
-    
-    it2fls.rules[0] = ([("A", A1), ("B", B1), ("C", C1)], [("O", O1)])
-    it2fls.rules[1] = ([("A", A2), ("B", B2), ("C", C2)], [("O", O2)])
-    it2fls.rules[2] = ([("A", A3), ("B", B3), ("C", C3)], [("O", O3)])
-    
-    tr = it2fls.evaluate({"A":i[0], "B":i[1], "C":i[2]})
+    set_rules(x)
+    tr = it2fls.evaluate({"A": i[0], "B": i[1], "C": i[2]})
     o = tr["O"]
     return (o[0] + o[1]) / 2
 
+
 def cost_func(x):
-    A1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[:3], 1))
-    A2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[3:6], 1))
-    A3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[6:9], 1))
-    
-    B1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[9:12], 1))
-    B2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[12:15], 1))
-    B3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[15:18], 1))
-    
-    C1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[18:21], 1))
-    C2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[21:24], 1))
-    C3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[24:27], 1))
-    
-    O1 = IT2FS_Gaussian_UncertStd(domain, np.append(x[27:30], 1))
-    O2 = IT2FS_Gaussian_UncertStd(domain, np.append(x[30:33], 1))
-    O3 = IT2FS_Gaussian_UncertStd(domain, np.append(x[33:36], 1))
-    
-    it2fls.rules[0] = ([("A", A1), ("B", B1), ("C", C1)], [("O", O1)])
-    it2fls.rules[1] = ([("A", A2), ("B", B2), ("C", C2)], [("O", O2)])
-    it2fls.rules[2] = ([("A", A3), ("B", B3), ("C", C3)], [("O", O3)])
-    
+    set_rules(x)
     err = 0
     for L in LearningSet:
         tr = it2fls.evaluate({"A":L[0][0], "B":L[0][1], "C":L[0][2]})

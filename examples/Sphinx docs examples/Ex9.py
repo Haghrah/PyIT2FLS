@@ -93,7 +93,7 @@ for i, rule in zip(range(len(myIT2Mamdani.model.it2mamdani.rules)),
                    myIT2Mamdani.model.it2mamdani.rules):
     IT2FS_plot(rule[0][0][1], rule[0][1][1], rule[1][0][1], title=f"Rule {i+1}", 
                 legends=[r"$X_{1}$", r"$X_{2}$", r"$Y$", ], 
-                filename=f"example8_{i+4}", ext="png")
+                filename=f"example9_{i+4}", ext="png")
     ruleText = f"Rule {i+1}: IF X1 IS [{rule[0][0][1]}] AND X2 IS [{rule[0][1][1]}] THEN Y IS [{rule[1][0][1]}]"
     print(ruleText)
     systemData.write(ruleText + "\n")

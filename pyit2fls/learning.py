@@ -8,11 +8,12 @@ Created on Sat Mar 30 01:39:58 2024
 
 from numpy import (reshape, exp, array, zeros, zeros_like, asarray, linspace, 
                    concatenate, abs, clip, argsort, argmin, sqrt, sin, 
-                   pi, copy, argmax, vstack, ones, mean, delete, where, append, sort, )
+                   pi, copy, argmax, vstack, ones, mean, delete, where, append, sort,
+                   divide, errstate, finfo, inf, isfinite, longdouble, )
 from numpy.linalg import (norm, )
 from numpy.random import (rand, randint, uniform, normal, choice, )
 from scipy.optimize import (differential_evolution, minimize, )
-from pyit2fls import (T1FS, gaussian_mf, T1Mamdani, T1TSK, 
+from pyit2fls import (T1FS, gaussian_mf, singleton_mf, T1Mamdani, T1TSK,
                       IT2FS_Gaussian_UncertMean, IT2FS_Gaussian_UncertStd, 
                       IT2Mamdani, IT2TSK, product_t_norm, max_s_norm, crisp, )
 from abc import ABC, abstractmethod
@@ -1132,9 +1133,28 @@ class T1Fuzzy_ML_Model:
         self.M = M
         self.mf = mf
         self.c = c
-    
+        self._uses_gaussian_memberships = all(
+            type(membership) is gaussian_mf_learning
+            for rule in mf for membership in rule
+        )
+
+    def _rescaled_gaussian_output(self, inputs):
+        differences = asarray(inputs, dtype=longdouble) - self.p[:, :, 0]
+        spreads = self.p[:, :, 1]
+        with errstate(over="ignore", under="ignore"):
+            distances = divide(differences, spreads,
+                               out=where(differences == 0, longdouble(0), longdouble(inf)),
+                               where=spreads > 0)
+            log_weights = -(distances ** 2).sum(axis=-1)
+            strongest = log_weights.max()
+            if not isfinite(strongest):
+                return 0.
+            weights = exp(log_weights - strongest)
+        return float(self.c * (weights @ self.q) / weights.sum())
+
     def d0(self, d0x):
-        s = 1.
+        if self._uses_gaussian_memberships and (self.p[:, :, 1] == 0).any():
+            return self._rescaled_gaussian_output(d0x)
         d = 0.
         n = 0.
         for l in range(self.M):
@@ -1143,6 +1163,10 @@ class T1Fuzzy_ML_Model:
                 s *= self.mf[l][i].d0(d0x[i], self.p[l][i][0], self.p[l][i][1])
             n += self.q[l] * s
             d += s
+        if self._uses_gaussian_memberships and d < finfo(type(d)).tiny:
+            # Rescaling preserves the mathematical weighted average after
+            # the direct products become subnormal or round to zero.
+            return self._rescaled_gaussian_output(d0x)
         return self.c * n / d
     
     def d1(self, d0x, d1x):
@@ -1255,10 +1279,11 @@ class T1Fuzzy_ML:
         """
         model = T1Fuzzy_ML_Model(P, self.N, self.M, 
                                  [[self.mf, ] * self.N, ] * self.M)
-        o = zeros_like(y)
-        for i, x in zip(range(len(y)), X):
-            o[i] = model.d0(x)
-        return norm(y - o)
+        target = asarray(y)
+        output = zeros_like(target, dtype=float if target.dtype.kind in "biu" else target.dtype)
+        for i, x in zip(range(len(target)), X):
+            output[i] = model.d0(x)
+        return norm(target - output)
 
     def fit(self, X, y):
         """
@@ -1384,12 +1409,23 @@ class T1Fuzzy_ML:
         if X.ndim == 1:
             return self.model.d0(X)
         elif X.ndim == 2:
-            o = []
-            for x in X:
-                o.append(self.model.d0(x))
-            return array(o)
+            return array([self.model.d0(x) for x in X])
         else:
             raise ValueError("Input must be a 1D or 2D NumPy array!")
+
+    def _rule_antecedent(self, rule):
+        antecedent = []
+        for j, (center, width) in enumerate(self.model.p[rule]):
+            std = width / sqrt(2.)
+            if std > 0:
+                # The learning model uses exp(-((x - center) / width)**2).
+                domain = linspace(center - 5 * width, center + 5 * width,
+                                  max(2, int(1000 * width)))
+                term = T1FS(domain, gaussian_mf, [center, std, 1.])
+            else:
+                term = T1FS(array([center]), singleton_mf, [center, 1.])
+            antecedent.append((f"X{j + 1}", term))
+        return antecedent
 
 
 class T1Mamdani_ML(T1Fuzzy_ML):
@@ -1480,15 +1516,6 @@ class T1Mamdani_ML(T1Fuzzy_ML):
         generated_T1Mamdani.add_output_variable("Y")
 
         for i in range(self.M):
-            antecedent = []
-            for j in range(self.N):
-                domain = linspace(self.model.p[i][j][0] - 5. * self.model.p[i][j][1], # 5 x std before mean
-                                  self.model.p[i][j][0] + 5. * self.model.p[i][j][1], # 5 x std after mean
-                                  int(10. * self.model.p[i][j][1] * 100)) # 100 points for each unit
-                antecedent.append(("X" + str(j + 1),
-                                   T1FS(domain, gaussian_mf,
-                                        params=[self.model.p[i][j][0], self.model.p[i][j][1], 1., ])))
-
             domain = linspace(self.model.q[i] - 5. * std, # 5 x std before mean
                               self.model.q[i] + 5. * std, # 5 x std after mean
                               int(10. * std * 100.)) # 100 points for each unit
@@ -1496,7 +1523,7 @@ class T1Mamdani_ML(T1Fuzzy_ML):
                            T1FS(domain, gaussian_mf, 
                                 params=[self.model.q[i], std, 1., ]), ), 
                          ]
-            generated_T1Mamdani.add_rule(antecedent, consequent)
+            generated_T1Mamdani.add_rule(self._rule_antecedent(i), consequent)
 
         return generated_T1Mamdani
 
@@ -1590,18 +1617,8 @@ class T1TSK_ML(T1Fuzzy_ML):
         generated_T1TSK.add_output_variable("Y")
 
         for i in range(self.M):
-            antecedent = []
-            for j in range(self.N):
-                domain = linspace(self.model.p[i][j][0] - 5. * self.model.p[i][j][1], # 5 x std before mean
-                                  self.model.p[i][j][0] + 5. * self.model.p[i][j][1], # 5 x std after mean
-                                  int(10. * self.model.p[i][j][1] * 100)) # 100 points for each unit
-                antecedent.append(("X" + str(j + 1),
-                                   T1FS(domain, gaussian_mf,
-                                        params=[self.model.p[i][j][0], self.model.p[i][j][1], 1., ])))
-
-            consequent = [("Y", lambda *X: self.model.q[i]), 
-                         ]
-            generated_T1TSK.add_rule(antecedent, consequent)
+            consequent = [("Y", lambda *args, value=self.model.q[i]: value)]
+            generated_T1TSK.add_rule(self._rule_antecedent(i), consequent)
 
         return generated_T1TSK
 
